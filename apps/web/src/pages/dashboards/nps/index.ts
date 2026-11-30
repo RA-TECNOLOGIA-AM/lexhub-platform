@@ -1,5 +1,7 @@
 import { v1GenericoModule } from '../v1Generico.ts'
-import { NpsNgContent } from './NpsNgContent.tsx'
+import { NpsContent } from './NpsContent.tsx'
+import { npsFilters } from './nps.ts'
 
-// O dashboard NPS (banco NG, só a unidade NG): de onde vêm os dados e como mostrar.
-export const nps = v1GenericoModule('nps', NpsNgContent)
+// O NPS dos escritórios (banco legado: NG e LA, mesmo cálculo da v1): de onde vêm os dados, como mostrar e os
+// filtros (classificação e nota, como na v1).
+export const nps = { ...v1GenericoModule('nps', NpsContent), filters: npsFilters }

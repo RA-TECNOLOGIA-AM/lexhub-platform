@@ -2174,6 +2174,29 @@ QUERIES: dict[str, dict] = {
         "description": "Respostas de NPS (Net Promoter Score) do banco NG — tabela relatorios.nps_escritorio.",
         "params": [],
     },
+    # v1: queries.py:440, "nps_LA" (copiada em 30/11/2026). nps_LA.
+    "nps_LA": {
+        "database": "laadv",
+        "query": """
+        SELECT
+            r.id                    AS "ID",
+            r.cliente               AS "CLIENTE",
+            r.telefone              AS "TELEFONE",
+            r.data                  AS "DATA",
+            r.av_tempo_resposta     AS "AV_TEMPO_RESPOSTA",
+            r.av_nivel_info         AS "AV_NIVEL_INFO",
+            r.av_prob_ind           AS "AV_PROB_IND",
+            r.av_confiança          AS "AV_CONFIANCA",
+            r.feedback_positivo     AS "FEEDBACK_POSITIVO",
+            r.feedback_melhoria     AS "FEEDBACK_MELHORIA",
+            r.etapa_preocupa__o     AS "ETAPA_PREOCUPACAO",
+            r.comentario            AS "COMENTARIO"
+        FROM relatorio.nps_escritorio r
+        ORDER BY r.data DESC NULLS LAST
+        """,
+        "description": "Respostas de NPS (Net Promoter Score) do banco LA — tabela relatorio.nps_escritorio.",
+        "params": [],
+    },
     # v1: queries.py:20, "comercial_geral_LA" (copiada em 16/11/2026). protocolo_LA.
     "comercial_geral_LA": {
         "database": "laadv",

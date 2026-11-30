@@ -213,6 +213,9 @@ export type DashboardFilters = {
     situacao_controle?: string[]
     uf_controle?: string[]
     fase_controle?: string[]
+    // NPS dos escritórios: classificação (Promotor | Neutro | Detrator) e nota de indicação (0–10), como na v1
+    classificacao_nps?: string[]
+    nota_nps?: string[]
     situacao_processo?: string[] // ATIVO | SUSPENSO/SOBRESTADO | ARQUIVADO (sem nenhum = recorte padrão da query)
 }
 

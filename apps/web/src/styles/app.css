@@ -11401,3 +11401,386 @@ button.mkt-rub-linha:not(:disabled):hover,
         grid-template-columns: 1fr;
     }
 }
+
+/* NPS dos escritórios · 01: NPS, respostas e a composição (mais larga) */
+.nps-linha1 {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1.7fr);
+}
+.nps-score {
+    font-size: clamp(32px, 14cqi, 52px);
+}
+.nps-valor {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.nps-delta {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+}
+/* régua de −100 a +100: vermelho até 0, amarelo até 50, verde até 100, com o risco no NPS */
+.nps-regua {
+    position: relative;
+    display: flex;
+    height: 8px;
+    border-radius: var(--r-pill);
+    overflow: hidden;
+}
+.nps-regua > span {
+    height: 100%;
+}
+.nps-regua .r-danger {
+    flex: 2;
+    background: color-mix(in srgb, var(--c-danger) 45%, var(--surface-3));
+}
+.nps-regua .r-warn {
+    flex: 1;
+    background: color-mix(in srgb, var(--warn-dot) 45%, var(--surface-3));
+}
+.nps-regua .r-ok {
+    flex: 1;
+    background: var(--ok-dot);
+}
+.nps-regua i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    margin-left: -1.5px;
+    background: var(--text);
+    border-radius: 2px;
+}
+.nps-composicao {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+.nps-classe {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    min-width: 0;
+}
+button.nps-classe {
+    font: inherit;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    transition:
+        border-color 0.15s,
+        background 0.15s;
+}
+button.nps-classe:disabled {
+    cursor: default;
+}
+button.nps-classe:not(:disabled):hover {
+    border-color: color-mix(in srgb, var(--tone) 40%, var(--border));
+}
+button.nps-classe:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+}
+.nps-classe[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 1px var(--tone);
+}
+.nps-classe.on {
+    border-color: color-mix(in srgb, var(--tone) 55%, var(--border));
+    background: color-mix(in srgb, var(--tone) 10%, var(--surface-2));
+}
+.nps-classe-top,
+.nps-classe-v {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+.nps-classe-top {
+    font-size: var(--fs-xs);
+}
+.nps-classe-nome {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--tone-text);
+}
+.nps-classe-v > :first-child {
+    font-size: 24px;
+    font-weight: 700;
+}
+.nps-classe-v > :last-child {
+    font-size: var(--fs-sm);
+    color: var(--tone-text);
+}
+.nps-pilha {
+    display: flex;
+    height: 8px;
+    border-radius: var(--r-pill);
+    overflow: hidden;
+    background: var(--surface-3);
+}
+.nps-pilha > span {
+    height: 100%;
+}
+/* 01, 2ª linha: medidor centrado e as médias com a barra da nota máxima */
+.nps-gauge {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.nps-desc {
+    margin: -6px 0 0;
+}
+.nps-barra {
+    height: 8px;
+}
+.nps-barra > span {
+    background: var(--tone);
+}
+.nps-barra.gradiente > span {
+    background: linear-gradient(90deg, var(--tone), var(--c-info));
+}
+/* 02: rosca (esq.) e as notas de 0 a 10 (dir.) */
+.nps-dist {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+}
+.nps-rosca .mkt-legenda {
+    flex: 0 1 320px;
+    max-height: none;
+}
+.nps-legenda-notas {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+.nps-legenda-notas > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+/* 03: total de cada ano no alto do gráfico */
+.nps-anos {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+/* 03: um mês aberto — os números do mês, as respostas por dia e a lista */
+.nps-mes {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.nps-mes-resumo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+}
+.nps-mes-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    min-width: 0;
+}
+.nps-mes-v {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 20px;
+    font-weight: 700;
+}
+.nps-mes-v small {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+}
+.nps-mes-titulo {
+    margin: 4px 0 0;
+    font-size: var(--fs-md);
+}
+/* 04: Voice of Customer — abas, busca e as respostas em cards, com o texto inteiro */
+.nps-voc {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.nps-voc-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+}
+.nps-abas {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.nps-abas button {
+    min-height: 32px;
+    padding: 0 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-pill);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+}
+.nps-abas button:hover {
+    border-color: var(--border-hover);
+}
+.nps-abas button[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+}
+.nps-abas button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+}
+.nps-busca {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    min-width: min(300px, 100%);
+}
+.nps-busca input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--fs-sm);
+}
+.nps-recorte {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.nps-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.nps-resp {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    background: var(--surface-2);
+}
+.nps-resp.atencao {
+    border-color: color-mix(in srgb, var(--warn-dot) 55%, var(--border));
+}
+.nps-resp-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+}
+.nps-resp-quem,
+.nps-notas {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.nps-ponto {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--text-muted);
+}
+.nps-nota {
+    padding: 3px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    font-size: var(--fs-xs);
+    color: var(--text-2);
+}
+.nps-nota strong {
+    color: var(--text);
+}
+.nps-resp-textos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+.nps-texto {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    min-width: 0;
+}
+.nps-texto-l {
+    display: block;
+    margin-bottom: 4px;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.nps-texto p {
+    margin: 0;
+    font-size: var(--fs-sm);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+.nps-vazio {
+    font-style: italic;
+}
+@media (max-width: 1200px) {
+    .nps-linha1 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .nps-linha1 > :last-child {
+        grid-column: 1 / -1;
+    }
+}
+@media (max-width: 1100px) {
+    .nps-dist,
+    .nps-resp-textos {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 640px) {
+    .nps-linha1,
+    .nps-composicao {
+        grid-template-columns: 1fr;
+    }
+}
