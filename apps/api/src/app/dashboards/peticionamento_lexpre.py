@@ -8,6 +8,7 @@ Só a entrada mudou (mesmas trocas do protocolo_lexpre.py). Novo na V2: `opcoes_
 from datetime import date
 from typing import Any
 
+from app.analyses.common.comissao_regra import TIPO_PETICIONAMENTO, info_regra, regra_do_escritorio
 from app.analyses.NG.peticionamento_lexpre import (
     SETOR_PETICIONAMENTO_IDS as SETOR_PETICIONAMENTO_IDS_LEXPRE,
 )
@@ -34,6 +35,7 @@ from app.analyses.NG.peticionamento_lexpre import (
 )
 from app.analyses.NG.peticionamento_lexpre import (
     _normalizar_materia,
+    descrever_regra,
     filter_peticionamento_lexpre_por_area_atuacao,
     filter_peticionamento_lexpre_por_escritorio,
     filter_peticionamento_lexpre_por_funcionarios,
@@ -177,7 +179,12 @@ from app.dashboards.peticionamento_lexpre_legado import (
 from app.dashboards.reajuizamento_lexpre import QUERY_REAJUIZAMENTO, acrescentar_reajuizamento
 from app.dashboards.rubricas_reunidas import componentes_por_demanda, rubricas_reunidas
 
-QUERIES = ("log_setor_demanda_lexpre_NG", "demanda_rubrica_reunida_lexpre_NG", QUERY_REAJUIZAMENTO)
+QUERIES = (
+    "log_setor_demanda_lexpre_NG",
+    "demanda_rubrica_reunida_lexpre_NG",
+    QUERY_REAJUIZAMENTO,
+    "comissao_regra_lexpre",  # V2: quais rubricas são ESPECÍFICA (public.comissao_regra)
+)
 
 
 def opcoes_filtro(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -258,6 +265,11 @@ async def build(ctx: DashboardContext) -> dict:
         r["name"]: int(r["value"])
         for r in group_represados_por_funcionario_lexpre(rows_sem_materia)
     }
+    # V2 (30/11/2026): regra de comissão do LexPre (public.comissao_regra) do escritório, no
+    # mês final do período — faixas, rubricas ESPECÍFICA e se o setor comissiona.
+    regra_comissao = regra_do_escritorio(
+        await ctx.source.fetch("comissao_regra_lexpre"), TIPO_PETICIONAMENTO, escritorio_id, fim
+    )
 
     peticionados_por_dia_por_func = get_peticionados_por_dia_por_funcionario_lexpre(
         saidas_periodo, entradas_por_demanda
@@ -401,6 +413,7 @@ async def build(ctx: DashboardContext) -> dict:
                     saidas_periodo_geral,
                     entradas_por_demanda_geral,
                     represados_por_funcionario_geral,
+                    regra_comissao,
                 ),
                 funcionario,
                 key="funcionario",
@@ -438,6 +451,8 @@ async def build(ctx: DashboardContext) -> dict:
     return {
         **corpo,
         "opcoes_filtro": opcoes,
+        # V2 (30/11/2026): a regra de comissão aplicada (linha "Regra aplicada" na tela e no PDF).
+        "regra_comissao": info_regra(regra_comissao, descrever_regra(regra_comissao)),
         "rubricas_reunidas": reunidas,
         "fonte_indicadores": fonte_indicadores,
     }

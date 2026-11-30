@@ -1,3 +1,4 @@
+import type { RegraComissao } from '../../../lib/commissionReport.ts'
 import type { Meta, Point, WithComparison } from '../../../types/index.ts'
 import type { RubricaReunida } from '../setor/rubricas.ts'
 
@@ -59,6 +60,8 @@ export type PeticionamentoLexpreResponse = {
     rubricas_reunidas?: RubricaReunida[]
     // KPIs do período: LexPre; legado (só legado); ou misto (LexPre + legado no mesmo período).
     fonte_indicadores?: 'lexpre' | 'legado' | 'misto'
+    // V2: a regra de comissão aplicada (configuração do LexPre ou valores padrão), linha "Regra aplicada".
+    regra_comissao?: RegraComissao
     opcoes_filtro: {
         materias: string[]
         funcionarios: string[]

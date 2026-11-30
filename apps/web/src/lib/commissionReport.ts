@@ -13,12 +13,22 @@ export type CommissionColumn = {
     sum?: boolean // entra na linha Total
 }
 
+// A regra de comissão que o servidor aplicou (campo `regra_comissao` dos dashboards LexPre): a configuração do
+// LexPre (public.comissao_regra). Sem regra cadastrada, a comissão não é calculada (valores zerados).
+export type RegraComissao = {
+    origem: 'lexpre' | 'sem_regra'
+    vigente_desde: string | null // AAAA-MM-DD
+    comissiona: boolean
+    resumo: string // os valores usados, em texto (ex.: "R$ 1,00 por demanda protocolada.")
+}
+
 export type CommissionTable = {
     columns: CommissionColumn[]
     rows: Record<string, CommissionCell>[]
     sortBy: string // coluna que ordena (maior primeiro), em geral a comissão
     title?: string // título próprio do relatório (senão, "Comissão — <dashboard>")
     notes?: string[] // linhas embaixo do período (ex.: a meta de qualidade do Recursal)
+    rule?: string // "Regra aplicada: ..." (ver regraAplicada): no cabeçalho do dashboard e no PDF
     // Uma segunda tabela, na ordem recebida (ex.: o detalhamento dos descontos do Recursal).
     // breakBefore padrão true: página nova. false: embaixo da tabela principal, na mesma folha.
     details?: {
@@ -45,6 +55,15 @@ const esc = (s: string) =>
 const dia = (iso: string) => {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
     return m ? `${m[3]}/${m[2]}/${m[1]}` : iso
+}
+
+// O texto da linha "Regra aplicada": de onde veio a regra, desde quando vale e os valores usados.
+export function regraAplicada(regra: RegraComissao | null | undefined): string | undefined {
+    if (!regra) return undefined
+    if (regra.origem !== 'lexpre') return `Regra aplicada: nenhuma. ${regra.resumo}`
+    const desde = regra.vigente_desde ? `, vigente desde ${dia(regra.vigente_desde)}` : ''
+    const zerada = regra.comissiona ? '' : ' Este setor está marcado como "não comissiona": valores zerados.'
+    return `Regra aplicada: configuração do LexPre${desde}. ${regra.resumo}${zerada}`
 }
 
 const num = (v: CommissionCell) => (typeof v === 'number' ? v : 0)
@@ -109,9 +128,11 @@ export function commissionHtml(r: CommissionReport): string {
   .detalhes.continua { page-break-before: auto; break-before: auto; margin-top: 28px; }
   .detalhes h2 { font-size: 14px; margin: 0 0 8px; }
   .aviso { color: #92400e; margin: 4px 0 12px; }
+  .regra { color: #5b6370; margin: -8px 0 16px; font-size: 11px; }
 </style></head><body>
 <h1>${esc(r.title)}</h1>
 <div class="meta">${esc(r.unit)} · Período: ${dia(r.from)} a ${dia(r.to)}${(r.notes ?? []).map((n) => `<br />${esc(n)}`).join('')}</div>
+${r.rule ? `<p class="regra">${esc(r.rule)}</p>` : ''}
 <table>
   <thead><tr>${head}</tr></thead>
   <tbody>${body || `<tr><td colspan="${r.columns.length}">Sem comissão no período.</td></tr>`}</tbody>

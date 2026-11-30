@@ -1,4 +1,4 @@
-import { COL_COMISSAO, COL_FUNCIONARIO } from '../../../lib/commissionReport.ts'
+import { COL_COMISSAO, COL_FUNCIONARIO, regraAplicada } from '../../../lib/commissionReport.ts'
 import { fmt } from '../../../lib/format.ts'
 import { dataClient } from '../../../services/client.ts'
 import type { ProtocoloResponse } from '../../../types/index.ts'
@@ -22,5 +22,6 @@ export const protocoloLexpre: DashboardModule<ProtocoloResponse> = {
         ],
         rows: data.comissionamento_por_funcionario ?? [],
         sortBy: 'valor_comissao',
+        rule: regraAplicada(data.regra_comissao),
     }),
 }

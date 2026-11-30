@@ -9,6 +9,7 @@ ctx.source.fetch("setor_func_lexpre_NG")). Novo na V2: `opcoes_filtro` (sem mat�
 from datetime import date
 from typing import Any
 
+from app.analyses.common.comissao_regra import TIPO_PENDENCIAS, info_regra, regra_do_escritorio
 from app.analyses.NG.pendencia_setor_lexpre import (
     SETOR_PENDENCIAS_IDS as SETOR_PENDENCIAS_IDS_LEXPRE,
 )
@@ -20,6 +21,7 @@ from app.analyses.NG.pendencia_setor_lexpre import (
 )
 from app.analyses.NG.pendencia_setor_lexpre import (
     _normalizar_materia,
+    descrever_regra,
     filter_pendencia_lexpre_por_area_atuacao,
     filter_pendencia_lexpre_por_escritorio,
     filter_pendencia_lexpre_por_funcionarios,
@@ -111,7 +113,12 @@ from app.dashboards.pendencias_lexpre_legado import (
 )
 from app.dashboards.reajuizamento_lexpre import QUERY_REAJUIZAMENTO, acrescentar_reajuizamento
 
-QUERIES = ("log_setor_demanda_lexpre_NG", "setor_func_lexpre_NG", QUERY_REAJUIZAMENTO)
+QUERIES = (
+    "log_setor_demanda_lexpre_NG",
+    "setor_func_lexpre_NG",
+    QUERY_REAJUIZAMENTO,
+    "comissao_regra_lexpre",  # V2: regra de comissão do LexPre (public.comissao_regra)
+)
 
 
 def opcoes_filtro(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -160,6 +167,11 @@ async def build(ctx: DashboardContext) -> dict:
         visitas_periodo
     )
 
+    # V2 (30/11/2026): regra de comissão do LexPre (public.comissao_regra) do escritório, no mês
+    # final do período. Sem regra cadastrada, os valores de sempre.
+    regra_comissao = regra_do_escritorio(
+        await ctx.source.fetch("comissao_regra_lexpre"), TIPO_PENDENCIAS, escritorio_id, fim
+    )
     response = PendenciaLexpreNGResponse(
         stats=PendenciaLexpreNGStats(
             pendencias_total=get_pendencias_total_lexpre(visitas_periodo),
@@ -218,7 +230,10 @@ async def build(ctx: DashboardContext) -> dict:
         comissionamento_pendencias_por_funcionario=[
             PendenciaLexpreComissaoRow(**x)
             for x in _restringir_por_funcionarios_selecionados(
-                get_pendencias_comissionamento_por_funcionario_lexpre(visitas_periodo),
+                get_pendencias_comissionamento_por_funcionario_lexpre(
+                    visitas_periodo,
+                    regra_comissao,
+                ),
                 funcionario,
                 key="funcionario",
             )
@@ -240,7 +255,13 @@ async def build(ctx: DashboardContext) -> dict:
             "pendencias_resolvidas_reajuizamento": "pendencias_resolvidas",
         },
     )
-    return {**corpo, "opcoes_filtro": opcoes, "fonte_indicadores": fonte_indicadores}
+    return {
+        **corpo,
+        "opcoes_filtro": opcoes,
+        "fonte_indicadores": fonte_indicadores,
+        # V2 (30/11/2026): a regra de comissão aplicada (linha "Regra aplicada" na tela e no PDF).
+        "regra_comissao": info_regra(regra_comissao, descrever_regra(regra_comissao)),
+    }
 
 
 async def export_rows(ctx: DashboardContext) -> list[dict]:

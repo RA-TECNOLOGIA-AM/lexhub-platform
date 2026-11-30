@@ -58,6 +58,7 @@ from collections import defaultdict
 from datetime import date, datetime
 from decimal import Decimal
 
+from app.analyses.common import comissao_regra  # V2: regras de comissão do LexPre (public.comissao_regra)
 from app.analyses.common import textos  # V2: nomes e rótulos de texto num módulo só
 from app.analyses.common import conversao  # V2: conversões dos valores do banco num módulo só
 from app.analyses.common import periodo  # V2: período e variação vs período anterior num módulo só
@@ -786,7 +787,7 @@ def get_valor_causa_por_funcionario(
 
 
 # -----------------------------------------------------------------------------
-# 7 - Comissionamento (R$1,00 por protocolado — taxa fixa, sem valor de causa)
+# 7 - Comissionamento (valor fixo por protocolado, da regra do LexPre — hoje R$1,00)
 # -----------------------------------------------------------------------------
 
 # R$ 1,00 por processo protocolado — mesma fórmula de protocolo.py (banco `ng`).
@@ -795,12 +796,27 @@ def get_valor_causa_por_funcionario(
 # `_is_protocolado` (status Aguardando Despacho Inicial) — o banco `ng` usa
 # STATUS em ("DISTRIBUÍDO", "PROTOCOLADO") e exclui reajuizamento; o lexpre não
 # modela reajuizamento ainda, então não há essa exclusão aqui.
-_VALOR_COMISSAO_POR_PROTOCOLADO = Decimal("1.00")
+#
+# Desde 30/11/2026 o valor vem só da regra do LexPre (public.comissao_regra, tipo
+# valor_fixo). O valor fixo de antes fica guardado aqui, comentado, para uso futuro:
+# _VALOR_COMISSAO_POR_PROTOCOLADO = Decimal("1.00")
+
+
+def descrever_regra(regra: Optional[Dict[str, Any]] = None) -> str:
+    """Resumo dos valores que a comissão usa com esta regra (linha "Regra aplicada")."""
+    if regra is None:
+        return comissao_regra.SEM_REGRA
+    valor = comissao_regra.decimal(
+        comissao_regra.parametro(regra, "valor", 0),
+        Decimal("0"),
+    )
+    return f"{comissao_regra.brl(valor)} por demanda protocolada."
 
 
 def get_comissionamento_por_funcionario(
     saidas_periodo: List[Dict[str, Any]],
     entradas_por_demanda: Dict[Any, List[Dict[str, Any]]],
+    regra: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Comissão = R$ 1,00 × quantidade de demandas protocoladas no período, por
@@ -808,12 +824,22 @@ def get_comissionamento_por_funcionario(
     banco `ng`). `saidas_periodo` já deve vir filtrado para só as protocoladas
     (ver `_filtrar_protocolados_reais` + `_filter_saidas_by_date_range`), mesmo
     recorte usado no card "Protocolados" e no gráfico "Demandas por Funcionário".
+
+    Desde 30/11/2026 o valor vem só da ``regra`` do setor (public.comissao_regra, tipo
+    valor_fixo, chave ``valor``). Sem regra, ou com ``comissiona = false``, as
+    quantidades ficam e os valores zeram.
     """
+    valor_unitario = comissao_regra.decimal(
+        comissao_regra.parametro(regra, "valor", 0),
+        Decimal("0"),
+    )
+    if not comissao_regra.comissiona(regra):
+        valor_unitario = Decimal("0")
     linhas: List[Dict[str, Any]] = []
     for r in group_protocolados_por_funcionario(saidas_periodo, entradas_por_demanda):
         nome = r["name"]
         qtd = int(r["value"])
-        comissao = (_VALOR_COMISSAO_POR_PROTOCOLADO * Decimal(qtd)).quantize(Decimal("0.01"))
+        comissao = (valor_unitario * Decimal(qtd)).quantize(Decimal("0.01"))
         linhas.append({
             "funcionario": nome,
             "qtd_protocolados": qtd,

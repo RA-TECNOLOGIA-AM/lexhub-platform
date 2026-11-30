@@ -15,6 +15,7 @@ import {
     MetricCard,
     type TocItem,
 } from '../components/DocParts.tsx'
+import { RegraComissaoLexpre } from '../components/RegraComissaoLexpre.tsx'
 
 // Guia de Pendências (LexPre). Texto da v1: LexHub/src/pages/documentacao/Pendencia_Lexpre_NG.tsx.
 // Comissionamento: apps/api/src/app/analyses/NG/pendencia_setor_lexpre.py (get_pendencias_comissionamento_por_funcionario).
@@ -402,6 +403,16 @@ export function PendenciasLexpreDoc() {
                         </p>
                     </DocFeature>
                 </DocGrid>
+                <RegraComissaoLexpre
+                    tipo="faixas_pendencia"
+                    parametros={<>as faixas — valor por resolvida, taxa de resolução mínima e taxa de cancelamento máxima</>}
+                />
+                <DocChange status="30/11/2026" tone="info" area="Faixa cheia" title="Cancelamento exatamente no limite" framed>
+                    <p>
+                        A faixa cheia exige taxa de cancelamento <strong>menor</strong> que o limite cadastrado (hoje 5%).
+                        Quem fica com exatamente 5% de cancelamento recebe a faixa base (R$ 1,00), como sempre foi.
+                    </p>
+                </DocChange>
             </DocSection>
 
             <DocSection

@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 
+from app.analyses.common.comissao_regra import TIPO_COMERCIAL, info_regra, regra_do_escritorio
 from app.analyses.LA.protocolo_LA import (
     get_valor_causa_protocolado_LA_2026,
     get_valor_causa_protocolado_por_atendente_LA,
@@ -148,6 +149,7 @@ from app.analyses.NG.comercial_lexpre import (
 from app.analyses.NG.comercial_lexpre import (
     list_ufs_comerciais as list_ufs_comerciais_lexpre,
 )
+from app.analyses.NG.comissao_lexpre import descrever_regra as descrever_regra_comercial
 from app.analyses.NG.comissao_lexpre import (
     get_comissao_base as get_comissao_base_lexpre,
 )
@@ -234,6 +236,7 @@ QUERIES = (
     "comercial_lexpre_NG",
     "demanda_rubrica_reunida_lexpre_NG",
     "audit_log_demandas_canceladas_lexpre_NG",
+    "comissao_regra_lexpre",  # V2: regra de comissão do LexPre (public.comissao_regra)
 )
 
 
@@ -328,12 +331,34 @@ async def build(ctx: DashboardContext, escopo_proprio: bool = False) -> dict:
 
     ano_atual = datetime.now().year
 
-    comissao_base = get_comissao_base_lexpre(
-        rows, from_date, to_date, mapa_rubricas_reunidas, mapa_valor_rubrica_associada
+    # V2 (30/11/2026): regra do Comercial no LexPre (public.comissao_regra, tipo pool_fm) do
+    # escritório, no mês final do período — escada do FM, UFs da fatia PB, desconto por
+    # cancelamento tardio e se o setor comissiona. Sem regra, os valores de sempre.
+    regra_comissao = regra_do_escritorio(
+        await ctx.source.fetch("comissao_regra_lexpre"),
+        TIPO_COMERCIAL,
+        escritorio_id,
+        to_date or date.today(),
     )
-    fator_multiplicador = get_fator_multiplicador_lexpre(rows, from_date, to_date)
+
+    comissao_base = get_comissao_base_lexpre(
+        rows,
+        from_date,
+        to_date,
+        mapa_rubricas_reunidas,
+        mapa_valor_rubrica_associada,
+        regra=regra_comissao,
+    )
+    fator_multiplicador = get_fator_multiplicador_lexpre(
+        rows, from_date, to_date, regra=regra_comissao
+    )
     comissao_com_fm = get_comissao_com_fm_lexpre(
-        rows, from_date, to_date, mapa_rubricas_reunidas, mapa_valor_rubrica_associada
+        rows,
+        from_date,
+        to_date,
+        mapa_rubricas_reunidas,
+        mapa_valor_rubrica_associada,
+        regra=regra_comissao,
     )
     cancelamentos_raw = await ctx.source.fetch("audit_log_demandas_canceladas_lexpre_NG")
     desconto_cancelamentos = get_desconto_cancelamentos_periodo_anterior_lexpre(
@@ -343,6 +368,7 @@ async def build(ctx: DashboardContext, escopo_proprio: bool = False) -> dict:
         to_date,
         mapa_rubricas_reunidas,
         mapa_valor_rubrica_associada,
+        regra=regra_comissao,
     )
     demandas_canceladas_desconto = listar_demandas_canceladas_desconto_lexpre(
         rows,
@@ -351,6 +377,7 @@ async def build(ctx: DashboardContext, escopo_proprio: bool = False) -> dict:
         to_date,
         mapa_rubricas_reunidas,
         mapa_valor_rubrica_associada,
+        regra=regra_comissao,
     )
     comissao_com_fm_liquida = get_comissao_com_fm_liquida_lexpre(
         rows,
@@ -359,9 +386,10 @@ async def build(ctx: DashboardContext, escopo_proprio: bool = False) -> dict:
         to_date,
         mapa_rubricas_reunidas,
         mapa_valor_rubrica_associada,
+        regra=regra_comissao,
     )
     proporcional_am_pa, proporcional_pb = get_proporcionais_am_pa_pb_lexpre(
-        rows, comissao_com_fm_liquida, from_date, to_date
+        rows, comissao_com_fm_liquida, from_date, to_date, regra=regra_comissao
     )
     comissionamento_por_atendente = get_comissionamento_por_atendente_comercial_lexpre(
         rows,
@@ -370,6 +398,7 @@ async def build(ctx: DashboardContext, escopo_proprio: bool = False) -> dict:
         to_date,
         mapa_rubricas_reunidas,
         mapa_valor_rubrica_associada,
+        regra=regra_comissao,
     )
     canais_slugs = {
         "total": None,
@@ -551,7 +580,12 @@ async def build(ctx: DashboardContext, escopo_proprio: bool = False) -> dict:
         )
     )
     # --- saída (V2): o JSON da v1 + opcoes_filtro ---
-    result = {**response.model_dump(), "opcoes_filtro": opcoes}
+    result = {
+        **response.model_dump(),
+        "opcoes_filtro": opcoes,
+        # V2 (30/11/2026): a regra de comissão aplicada (linha "Regra aplicada" na tela e no PDF).
+        "regra_comissao": info_regra(regra_comissao, descrever_regra_comercial(regra_comissao)),
+    }
     if not escopo_proprio:
         # V2: o card "Meta Inteligente por Atendente" da v1 (antes GET /comercial-lexpre/ml/meta_inteligente),
         # já com as três janelas do seletor (últimos 3, 6 e 12 meses). Ignora período e filtros, como na v1.

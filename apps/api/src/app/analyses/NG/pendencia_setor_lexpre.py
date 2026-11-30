@@ -82,6 +82,7 @@ from collections import defaultdict
 from datetime import date, datetime
 from decimal import Decimal
 
+from app.analyses.common import comissao_regra  # V2: regras de comissão do LexPre (public.comissao_regra)
 from app.analyses.common import textos  # V2: nomes e rótulos de texto num módulo só
 from app.analyses.common import conversao  # V2: conversões dos valores do banco num módulo só
 from app.analyses.common import periodo  # V2: período e variação vs período anterior num módulo só
@@ -691,32 +692,99 @@ def get_media_resolvidas_por_funcionario(visitas_periodo: List[Dict[str, Any]]) 
 
 
 # -----------------------------------------------------------------------------
-# 9 - Comissionamento (R$3/demanda se taxa_resolvido>=97% e taxa_cancelamento<5%; R$1 se >=85%; senão R$0)
+# 9 - Comissionamento (faixas da regra do LexPre; hoje R$3 com 97% e cancelamento <5%, R$1 com 85%)
 # -----------------------------------------------------------------------------
 
-_TAXA_RESOLVIDO_ALTA = 97.0
-_TAXA_RESOLVIDO_BAIXA = 85.0
-_TAXA_CANCELAMENTO_MAX = 5.0
-_PRECO_ALTO = Decimal("3.00")
-_PRECO_BAIXO = Decimal("1.00")
 _PRECO_NENHUM = Decimal("0")
 
+# Desde 30/11/2026 as faixas vêm só da regra do LexPre (public.comissao_regra, tipo
+# faixas_pendencia). As faixas fixas de antes ficam guardadas aqui, comentadas, para uso futuro:
+# _TAXA_RESOLVIDO_ALTA = 97.0
+# _TAXA_RESOLVIDO_BAIXA = 85.0
+# _TAXA_CANCELAMENTO_MAX = 5.0
+# _PRECO_ALTO = Decimal("3.00")
+# _PRECO_BAIXO = Decimal("1.00")
+# _FAIXAS_PADRAO: tuple[tuple[float, Optional[float], Decimal], ...] = (
+#     (_TAXA_RESOLVIDO_ALTA, _TAXA_CANCELAMENTO_MAX, _PRECO_ALTO),
+#     (_TAXA_RESOLVIDO_BAIXA, None, _PRECO_BAIXO),
+# )
+_SEM_FAIXAS: tuple[tuple[float, Optional[float], Decimal], ...] = ()
 
-def _preco_unitario_pendencia(taxa_resolvido: float, taxa_cancelamento: float) -> Decimal:
-    if taxa_resolvido >= _TAXA_RESOLVIDO_ALTA and taxa_cancelamento < _TAXA_CANCELAMENTO_MAX:
-        return _PRECO_ALTO
-    if taxa_resolvido >= _TAXA_RESOLVIDO_BAIXA:
-        return _PRECO_BAIXO
+
+def _faixas_pendencia(regra: Optional[Dict[str, Any]]) -> tuple[tuple[float, Optional[float], Decimal], ...]:
+    """
+    ``faixas`` da regra (``[{"min_resolvido": 97, "max_cancelamento": 5, "valor": 3}, ...]``)
+    como ``(min_resolvido, max_cancelamento, valor)``, da maior exigência para a menor.
+    """
+    bruto = comissao_regra.parametro(regra, "faixas", None)
+    if not isinstance(bruto, list):
+        return _SEM_FAIXAS
+    faixas = []
+    for item in bruto:
+        if not isinstance(item, dict) or item.get("min_resolvido") is None or item.get("valor") is None:
+            continue
+        try:
+            maximo = item.get("max_cancelamento")
+            faixas.append((
+                float(item["min_resolvido"]),
+                None if maximo is None else float(maximo),
+                comissao_regra.decimal(item["valor"], _PRECO_NENHUM),
+            ))
+        except (TypeError, ValueError):
+            continue
+    if not faixas:
+        return _SEM_FAIXAS
+    return tuple(sorted(faixas, key=lambda f: f[0], reverse=True))
+
+
+def _preco_unitario_pendencia(
+    taxa_resolvido: float,
+    taxa_cancelamento: float,
+    faixas: tuple[tuple[float, Optional[float], Decimal], ...] = _SEM_FAIXAS,
+) -> Decimal:
+    """
+    Primeira faixa atendida: taxa de resolução >= mínimo e, se a faixa tiver limite, taxa de
+    cancelamento MENOR que ele (exatamente 5% não entra na faixa de até 5% — decisão do
+    usuário, 30/11/2026, como sempre foi).
+    """
+    for min_resolvido, max_cancelamento, valor in faixas:
+        if taxa_resolvido < min_resolvido:
+            continue
+        if max_cancelamento is not None and taxa_cancelamento >= max_cancelamento:
+            continue
+        return valor
     return _PRECO_NENHUM
 
 
-def get_pendencias_comissionamento_por_funcionario(visitas_periodo: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def descrever_regra(regra: Optional[Dict[str, Any]] = None) -> str:
+    """Resumo dos valores que a comissão usa com esta regra (linha "Regra aplicada")."""
+    if regra is None:
+        return comissao_regra.SEM_REGRA
+    partes = []
+    for min_resolvido, max_cancelamento, valor in _faixas_pendencia(regra):
+        texto = f"{comissao_regra.brl(valor)} por resolvida com resolução ≥ {comissao_regra.numero(min_resolvido)}%"
+        if max_cancelamento is not None:
+            texto += f" e cancelamento < {comissao_regra.numero(max_cancelamento)}%"
+        partes.append(texto)
+    return "; ".join(partes) + "."
+
+
+def get_pendencias_comissionamento_por_funcionario(
+    visitas_periodo: List[Dict[str, Any]],
+    regra: Optional[Dict[str, Any]] = None,
+) -> List[Dict[str, Any]]:
     """
     Comissão por funcionário sobre as visitas do período: taxa_resolvido e
     taxa_cancelamento são calculadas sobre as visitas FECHADAS (resolvidas +
     canceladas) atribuídas ao funcionário — visitas ainda abertas não entram
     no denominador, pois ainda não têm desfecho.
+
+    Desde 30/11/2026 as faixas vêm só da ``regra`` do setor (public.comissao_regra, tipo
+    faixas_pendencia). Sem regra, ou com ``comissiona = false``, as quantidades ficam e
+    os valores zeram.
     """
+    faixas = _faixas_pendencia(regra)
+    paga = comissao_regra.comissiona(regra)
     grouped = defaultdict(lambda: {"resolvido": 0, "cancelado": 0})
     for v in visitas_periodo:
         if _is_aberta(v):
@@ -734,7 +802,7 @@ def get_pendencias_comissionamento_por_funcionario(visitas_periodo: List[Dict[st
             continue
         taxa_resolvido = round(stats["resolvido"] / total * 100, 2)
         taxa_cancelamento = round(stats["cancelado"] / total * 100, 2)
-        preco = _preco_unitario_pendencia(taxa_resolvido, taxa_cancelamento)
+        preco = _preco_unitario_pendencia(taxa_resolvido, taxa_cancelamento, faixas) if paga else _PRECO_NENHUM
         qtd_x_valor = Decimal(stats["resolvido"]) * preco
         linhas.append({
             "funcionario": funcionario,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COL_COMISSAO, COL_FUNCIONARIO, commissionHtml } from './commissionReport.ts'
+import { COL_COMISSAO, COL_FUNCIONARIO, commissionHtml, regraAplicada } from './commissionReport.ts'
 import { fmt } from './format.ts'
 
 const base = {
@@ -85,5 +85,33 @@ describe('commissionHtml', () => {
             },
         })
         expect(html).not.toContain('Demandas canceladas')
+    })
+})
+
+describe('regraAplicada', () => {
+    it('regra do LexPre: vigência em pt-BR e o resumo dos valores', () => {
+        expect(
+            regraAplicada({
+                origem: 'lexpre',
+                vigente_desde: '2026-11-01',
+                comissiona: true,
+                resumo: 'R$ 1,00 por demanda protocolada.',
+            }),
+        ).toBe('Regra aplicada: configuração do LexPre, vigente desde 01/11/2026. R$ 1,00 por demanda protocolada.')
+    })
+
+    it('sem regra cadastrada e setor que não comissiona', () => {
+        const resumo = 'Sem regra cadastrada no LexPre: comissão não calculada (valores zerados).'
+        expect(regraAplicada({ origem: 'sem_regra', vigente_desde: null, comissiona: false, resumo })).toBe(
+            `Regra aplicada: nenhuma. ${resumo}`,
+        )
+        const marcada = regraAplicada({ origem: 'lexpre', vigente_desde: '2026-12-01', comissiona: false, resumo: 'X.' })
+        expect(marcada).toContain('"não comissiona": valores zerados')
+        expect(regraAplicada(undefined)).toBeUndefined()
+    })
+
+    it('vai no PDF embaixo do período', () => {
+        const html = commissionHtml({ ...base, rows: [], rule: 'Regra aplicada: <teste>' })
+        expect(html).toContain('<p class="regra">Regra aplicada: &lt;teste&gt;</p>')
     })
 })
