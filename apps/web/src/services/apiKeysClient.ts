@@ -36,6 +36,7 @@ type KeyRow = {
     revoked_at: string | null
     last_used_at: string | null
     last_used_ip?: string | null
+    expires_at?: string | null
     sectors: SectorRow[]
 }
 type TokensRow = {
@@ -57,6 +58,7 @@ const toKey = (r: KeyRow): ApiKeyInfo => ({
     revokedAt: r.revoked_at,
     lastUsedAt: r.last_used_at,
     lastUsedIp: r.last_used_ip ?? null,
+    expiresAt: r.expires_at ?? null,
     sectors: (r.sectors ?? []).map((s) => ({
         setor: s.setor,
         base: s.base,

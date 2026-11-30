@@ -22,6 +22,7 @@ import { useAsync } from '../../hooks/useAsync.ts'
 import { useDismiss } from '../../hooks/useDismiss.ts'
 import { useSidebarCollapsed } from '../../hooks/useSidebarCollapsed.ts'
 import { usePendingRequests } from '../../hooks/usePendingRequests.ts'
+import { keyExpiryAlerts } from '../../lib/apiKeyExpiry.ts'
 import { limitAlerts } from '../../lib/planLimits.ts'
 import { usePendingApiKeys } from '../../hooks/usePendingApiKeys.ts'
 import { usePresenceHeartbeat } from '../../hooks/usePresenceHeartbeat.ts'
@@ -81,6 +82,12 @@ export function AppLayout() {
         [orgSlug, permsQuery.data?.billing, !!support],
     )
     const planAlerts = limitAlerts(billingQuery.data?.usage ?? [])
+    // Chave de API (ou setor extra) perto de vencer (sino): só o dono; falhou ou sem chave = sem aviso.
+    const myKeyQuery = useAsync(
+        () => (orgSlug && !support ? dataClient.getMyApiKey(orgSlug).catch(() => null) : Promise.resolve(null)),
+        [orgSlug, !!support],
+    )
+    const keyAlerts = keyExpiryAlerts(myKeyQuery.data ?? null)
     // Selo de chaves de API pendentes: só o Desenvolvedor busca.
     const pendingKeys = usePendingApiKeys(orgSlug, permsQuery.data?.api_keys === true)
 
@@ -224,6 +231,7 @@ export function AppLayout() {
                         pending={pending}
                         planAlerts={planAlerts}
                         billingPath={`/${org.slug}/admin/plano`}
+                        keyAlerts={keyAlerts}
                         onNavigate={closeMenu}
                     />
                     <FullscreenToggle />

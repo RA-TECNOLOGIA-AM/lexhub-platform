@@ -185,7 +185,8 @@ function RequestForm({
 export function ApiKeyView(props: ApiKeyViewProps) {
     const { apiKey, tokens, busy, error } = props
     const [again, setAgain] = useState(false)
-    const closed = apiKey && (apiKey.status === 'rejected' || apiKey.status === 'revoked')
+    const closed =
+        apiKey && (apiKey.status === 'rejected' || apiKey.status === 'revoked' || apiKey.status === 'expired')
 
     let body
     if (!apiKey || (closed && again)) {
@@ -202,6 +203,11 @@ export function ApiKeyView(props: ApiKeyViewProps) {
     } else if (apiKey.status === 'active') {
         body = (
             <>
+                {apiKey.expiresAt && (
+                    <p className="muted small">
+                        A chave vale até {validUntil(apiKey.expiresAt)}; depois disso é preciso pedir de novo.
+                    </p>
+                )}
                 <Sectors apiKey={apiKey} />
                 {tokens ? (
                     <div className="settings-card apikey-tokens">
@@ -245,8 +251,9 @@ export function ApiKeyView(props: ApiKeyViewProps) {
         body = (
             <>
                 <p className="small settings-warn" role="status">
-                    {apiKey.status === 'rejected' ? 'Pedido recusado' : 'Chave encerrada'}
-                    {apiKey.decisionNote ? `: ${apiKey.decisionNote}` : '.'}
+                    {apiKey.status === 'expired'
+                        ? `Chave vencida${apiKey.expiresAt ? ` em ${validUntil(apiKey.expiresAt)}` : ''}. Peça de novo para continuar usando a API.`
+                        : `${apiKey.status === 'rejected' ? 'Pedido recusado' : 'Chave encerrada'}${apiKey.decisionNote ? `: ${apiKey.decisionNote}` : '.'}`}
                 </p>
                 <div>
                     <button type="button" className="btn btn-primary" onClick={() => setAgain(true)}>

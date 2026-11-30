@@ -1,4 +1,4 @@
-"""Chaves da API pública no banco da plataforma (tabelas app.api_* da migration 20261126230000).
+"""Chaves da API pública no banco da plataforma (tabelas app.api_* da migration 20261126230000; validade da chave na 20261130140000).
 
 O alcance da chave fica no banco (`app_private.api_key_scope`, coberta por supabase/tests/api_publica_test.sql).
 `ApiKeyRepo` é a interface das rotas; os testes trocam por tests/public_api_fakes.py.
@@ -23,6 +23,7 @@ class ApiKey:
     user_id: str
     status: str  # pending | active | rejected | revoked
     tokens_valid_since: datetime | None
+    expires_at: datetime | None = None  # fim da validade (aprovação + 30 dias); None = sem prazo
 
 
 @dataclass(frozen=True)
@@ -80,7 +81,8 @@ class ApiKeyRepo(Protocol):
 
 
 _KEY_COLS = """
-select k.id::text, k.org_id::text, o.slug as org_slug, k.user_id::text, k.status, k.tokens_valid_since
+select k.id::text, k.org_id::text, o.slug as org_slug, k.user_id::text, k.status, k.tokens_valid_since,
+       k.expires_at
   from app.api_keys k
   join app.organizations o on o.id = k.org_id
 """

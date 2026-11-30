@@ -66,7 +66,10 @@ const PARAMS: [string, string][] = [
 ]
 
 const ERRORS: [string, string][] = [
-    ['401', 'Access token ausente, vencido ou revogado; ou refresh token inválido, vencido ou já usado.'],
+    [
+        '401',
+        'Access token ausente, vencido ou revogado; refresh token inválido, vencido ou já usado; ou chave vencida (30 dias).',
+    ],
     ['403', 'O dashboard ou a unidade não estão no alcance da chave (setor, cargo ou dashboard desligado).'],
     ['404', 'O dashboard não tem exportação, ou o relatório pedido não existe.'],
     ['400', 'Campo desconhecido em campos.'],
@@ -151,6 +154,11 @@ export function ApiPublicaDoc() {
                     Perdeu o cargo, saiu do setor ou da organização, ou o setor extra venceu: a chave para de alcançar
                     aquilo em até 1 minuto, sem precisar revogar.
                 </InfoBox>
+                <WatchBox title="A chave vale 30 dias">
+                    Depois de aprovada, a chave vale 30 dias. Ao vencer, a API recusa os tokens dela (401), mesmo os
+                    ainda válidos. Para continuar, peça de novo em Configurações → "Chave de API" e um Desenvolvedor
+                    aprova. O sino avisa 7 dias antes, para a chave e para os setores extras.
+                </WatchBox>
             </DocSection>
 
             <DocSection id="chave" title="02 — Pedir a chave e gerar tokens">

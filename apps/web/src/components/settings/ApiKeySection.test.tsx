@@ -44,6 +44,7 @@ const KEY: ApiKeyInfo = {
     revokedAt: null,
     lastUsedAt: null,
     lastUsedIp: null,
+    expiresAt: '2026-12-26T13:00:00Z',
     sectors: [
         { setor: 'Comercial', base: true, status: 'approved', justificativa: null, expiresAt: null },
         {
@@ -106,6 +107,15 @@ describe('ApiKeyView', () => {
         expect(html).toContain('lxr_xyz')
         expect(html).toContain('eyJ.abc')
         expect(html).toContain('Guarde agora')
+    })
+    it('ativa: mostra até quando a chave vale', () => {
+        expect(render({ apiKey: KEY })).toContain('A chave vale até 26/12/2026')
+    })
+    it('vencida: avisa, mostra a data e deixa pedir de novo (sem gerar tokens)', () => {
+        const html = render({ apiKey: { ...KEY, status: 'expired', expiresAt: '2026-11-25T13:00:00Z' } })
+        expect(html).toContain('Chave vencida em 25/11/2026')
+        expect(html).toContain('Pedir de novo')
+        expect(html).not.toContain('Gerar tokens')
     })
     it('recusada: mostra o motivo e deixa pedir de novo', () => {
         const html = render({ apiKey: { ...KEY, status: 'rejected', decisionNote: 'Use o Power BI do setor' } })

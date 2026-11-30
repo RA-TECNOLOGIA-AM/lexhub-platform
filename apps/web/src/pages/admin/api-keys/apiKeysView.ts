@@ -5,7 +5,7 @@ export type ApiKeysTab = 'pending' | 'active' | 'closed'
 export const TABS: { id: ApiKeysTab; label: string; empty: string }[] = [
     { id: 'pending', label: 'Pendentes', empty: 'Nenhum pedido pendente.' },
     { id: 'active', label: 'Ativas', empty: 'Nenhuma chave ativa.' },
-    { id: 'closed', label: 'Encerradas', empty: 'Nenhuma chave recusada ou revogada.' },
+    { id: 'closed', label: 'Encerradas', empty: 'Nenhuma chave recusada, revogada ou vencida.' },
 ]
 
 // Os setores extras ainda sem decisão (o Desenvolvedor marca quais aprova; começam todos marcados).

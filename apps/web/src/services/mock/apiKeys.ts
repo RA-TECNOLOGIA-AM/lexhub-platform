@@ -5,6 +5,7 @@ import type { ApiKeyEligibility, ApiKeyExtraRequest, ApiKeyInfo, ApiKeyTokens } 
 const SECTORS = ['Comercial', 'Protocolo', 'Peticionamento', 'Execução', 'Financeiro']
 const BASE = ['Comercial']
 const DAY = 86_400_000
+const KEY_VALIDITY_DAYS = 30 // a chave vale 30 dias a partir da aprovação (igual ao banco)
 
 type Who = { name: string; email: string }
 
@@ -24,6 +25,7 @@ const seed = (now: number): ApiKeyInfo[] => [
         revokedAt: null,
         lastUsedAt: null,
         lastUsedIp: null,
+        expiresAt: null,
         sectors: [
             { setor: 'Comercial', base: true, status: 'approved', justificativa: null, expiresAt: null },
             {
@@ -48,7 +50,10 @@ export function createMockApiKeys(now: () => number = Date.now) {
         if (!key) throw new DataError(409, 'Chave não encontrada.')
         return key
     }
-    const mine = (who: Who) => keys.filter((k) => k.userEmail === who.email)
+    // Vencida = ativa que passou de expiresAt (o banco devolve 'expired' do mesmo jeito).
+    const isExpired = (k: ApiKeyInfo) => k.status === 'active' && !!k.expiresAt && Date.parse(k.expiresAt) <= now()
+    const view = (k: ApiKeyInfo): ApiKeyInfo => (isExpired(k) ? { ...k, status: 'expired' } : k)
+    const mine = (who: Who) => keys.filter((k) => k.userEmail === who.email).map(view)
 
     function validate(extras: ApiKeyExtraRequest[]) {
         const today = isoDay(new Date(now()))
@@ -73,6 +78,12 @@ export function createMockApiKeys(now: () => number = Date.now) {
             return { eligible: true, baseSectors: [...BASE], sectors: [...SECTORS] }
         },
         request(who: Who, note: string | null, extras: ApiKeyExtraRequest[]): string {
+            // Pedir de novo com a chave vencida encerra a vencida (como api.request_api_key).
+            keys = keys.map((k) =>
+                k.userEmail === who.email && isExpired(k)
+                    ? { ...k, status: 'revoked', revokedAt: new Date(now()).toISOString() }
+                    : k,
+            )
             if (mine(who).some((k) => k.status === 'pending' || k.status === 'active')) {
                 throw new DataError(409, 'Você já tem uma chave pedida ou ativa nesta organização.')
             }
@@ -91,6 +102,7 @@ export function createMockApiKeys(now: () => number = Date.now) {
                     revokedAt: null,
                     lastUsedAt: null,
                     lastUsedIp: null,
+                    expiresAt: null,
                     sectors: [
                         ...BASE.map((setor) => ({
                             setor,
@@ -128,12 +140,15 @@ export function createMockApiKeys(now: () => number = Date.now) {
             }
         },
         list(status: 'pending' | 'active' | 'closed' | 'all'): ApiKeyInfo[] {
-            return keys.filter(
-                (k) =>
-                    status === 'all' ||
-                    k.status === status ||
-                    (status === 'closed' && (k.status === 'rejected' || k.status === 'revoked')),
-            )
+            return keys
+                .map(view)
+                .filter(
+                    (k) =>
+                        status === 'all' ||
+                        k.status === status ||
+                        (status === 'closed' &&
+                            (k.status === 'rejected' || k.status === 'revoked' || k.status === 'expired')),
+                )
         },
         count(): number {
             return keys.filter((k) => k.status === 'pending').length
@@ -145,6 +160,7 @@ export function createMockApiKeys(now: () => number = Date.now) {
             const decided: ApiKeyInfo = {
                 ...key,
                 status: approve ? 'active' : 'rejected',
+                expiresAt: approve ? new Date(now() + KEY_VALIDITY_DAYS * DAY).toISOString() : null,
                 decisionNote: note?.trim() || null,
                 decidedAt: at,
                 sectors: key.sectors.map((s) =>

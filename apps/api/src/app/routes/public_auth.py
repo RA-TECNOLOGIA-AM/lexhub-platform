@@ -23,6 +23,7 @@ from app.public_api.service import (
     TokenPair,
     authenticate,
     issue_pair,
+    key_is_usable,
     rotate,
 )
 from app.public_api.store import ApiKey, ApiKeyRepo, get_api_key_repo
@@ -80,7 +81,7 @@ async def issue_tokens(
 ) -> TokenOut:
     _require_secret(settings)
     key = await keys.get_active_key_for(user.user_id, org_slug)
-    if key is None:
+    if key is None or not key_is_usable(key, now):
         raise HTTPException(
             status.HTTP_404_NOT_FOUND, detail="Você não tem chave de API ativa nesta organização."
         )

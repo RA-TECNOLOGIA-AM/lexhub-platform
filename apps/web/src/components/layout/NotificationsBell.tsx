@@ -6,7 +6,9 @@ import { refreshPendingRequests } from '../../hooks/usePendingRequests.ts'
 import { dataClient } from '../../services/client.ts'
 import { timeAgo } from '../../lib/format.ts'
 import { bellCount } from '../../lib/notifications.ts'
+import { expiryText, type ExpiryAlert } from '../../lib/apiKeyExpiry.ts'
 import { alertText, type LimitAlert } from '../../lib/planLimits.ts'
+import { SettingsDialog } from '../settings/SettingsDialog.tsx'
 import type { NotificationsResponse } from '../../types/index.ts'
 
 type NotificationsBellProps = {
@@ -14,10 +16,30 @@ type NotificationsBellProps = {
     pending: number // quantos pedidos pendentes (usePendingRequests)
     planAlerts?: LimitAlert[] // limites do plano perto de acabar (só quem vê Plano e cobrança)
     billingPath?: string // para onde o aviso leva ("/lexgroup/admin/plano")
+    keyAlerts?: ExpiryAlert[] // chave de API (ou setor extra) perto de vencer ou recém-vencida (só o dono)
     onNavigate: () => void // ao abrir um item (ex.: fechar o menu do celular)
 }
 
 const EMPTY: NotificationsResponse = { items: [], unread: 0 }
+
+// Uma linha do sino para a chave de API: abre Configurações > Chave de API, onde se pede de novo.
+export function ExpiryAlertItem({ alert, onOpen }: { alert: ExpiryAlert; onOpen: () => void }) {
+    return (
+        <button className="notif-item unread" type="button" onClick={onOpen}>
+            <span className="notif-icon">
+                <Icon name="key" size={16} />
+            </span>
+            <span className="notif-text">
+                <span className="notif-title">{expiryText(alert)}</span>
+                <span className="small muted">
+                    {alert.kind === 'key'
+                        ? 'Peça de novo em Configurações > Chave de API.'
+                        : 'Peça o setor de novo em Configurações > Chave de API.'}
+                </span>
+            </span>
+        </button>
+    )
+}
 
 // Módulo: o sino da topbar e o painel que ele abre.
 // - Pedidos de acesso pendentes (equipe RA): uma linha fixa, calculada na hora; some quando ninguém espera.
@@ -28,9 +50,11 @@ export function NotificationsBell({
     pending,
     planAlerts = [],
     billingPath,
+    keyAlerts = [],
     onNavigate,
 }: NotificationsBellProps) {
     const [open, setOpen] = useState(false)
+    const [settingsOpen, setSettingsOpen] = useState(false)
     const [data, setData] = useState<NotificationsResponse>(EMPTY)
     const [failed, setFailed] = useState(false)
     const root = useRef<HTMLDivElement>(null)
@@ -95,8 +119,9 @@ export function NotificationsBell({
         onNavigate()
     }
 
-    const count = bellCount(data.unread, pending, billingPath ? planAlerts.length : 0)
-    const empty = pending === 0 && data.items.length === 0 && !(billingPath && planAlerts.length)
+    const count = bellCount(data.unread, pending, billingPath ? planAlerts.length : 0, keyAlerts.length)
+    const empty =
+        pending === 0 && data.items.length === 0 && !(billingPath && planAlerts.length) && keyAlerts.length === 0
 
     return (
         <div className="notif" ref={root}>
@@ -167,6 +192,17 @@ export function NotificationsBell({
                                 </PageTransitionLink>
                             ))}
 
+                        {keyAlerts.map((a) => (
+                            <ExpiryAlertItem
+                                key={a.key}
+                                alert={a}
+                                onOpen={() => {
+                                    setOpen(false)
+                                    setSettingsOpen(true)
+                                }}
+                            />
+                        ))}
+
                         {data.items.map((n) => {
                             const content = (
                                 <>
@@ -212,6 +248,16 @@ export function NotificationsBell({
                         )}
                     </div>
                 </div>
+            )}
+
+            {settingsOpen && (
+                <SettingsDialog
+                    initialSection="chave-api"
+                    onClose={() => {
+                        setSettingsOpen(false)
+                        onNavigate()
+                    }}
+                />
             )}
         </div>
     )

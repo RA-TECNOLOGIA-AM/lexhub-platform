@@ -30,6 +30,7 @@ const STATUS_LABEL: Record<ApiKeyInfo['status'], string> = {
     active: 'Ativa',
     rejected: 'Recusada',
     revoked: 'Revogada',
+    expired: 'Vencida',
 }
 
 function Detail({
@@ -70,6 +71,12 @@ function Detail({
                 <dd>{STATUS_LABEL[apiKey.status]}</dd>
                 <dt>Pedido em</dt>
                 <dd>{fmtDateTime(apiKey.requestedAt)}</dd>
+                {apiKey.expiresAt && (
+                    <>
+                        <dt>{apiKey.status === 'expired' ? 'Venceu em' : 'Vale até'}</dt>
+                        <dd>{fmtDateTime(apiKey.expiresAt)}</dd>
+                    </>
+                )}
                 {apiKey.note && (
                     <>
                         <dt>Para que</dt>

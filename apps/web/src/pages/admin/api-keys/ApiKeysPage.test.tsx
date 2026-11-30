@@ -17,6 +17,7 @@ const KEY: ApiKeyInfo = {
     revokedAt: null,
     lastUsedAt: null,
     lastUsedIp: null,
+    expiresAt: null,
     sectors: [
         base,
         {
@@ -102,5 +103,22 @@ describe('ApiKeysView', () => {
         })
         expect(html).toContain('nunca')
         expect(html).not.toContain('IP ')
+    })
+
+    it('chave vencida na aba Encerradas: rótulo Vencida e "Venceu em"', () => {
+        const expired: ApiKeyInfo = { ...ACTIVE, status: 'expired', expiresAt: '2026-12-26T13:00:00Z' }
+        const html = render({ tab: 'closed', keys: [expired], selectedId: 'k1' })
+        expect(html).toContain('Vencida')
+        expect(html).toContain('Venceu em')
+        expect(html).not.toContain('Revogar chave')
+    })
+
+    it('chave ativa mostra "Vale até"', () => {
+        const html = render({
+            tab: 'active',
+            keys: [{ ...ACTIVE, expiresAt: '2026-12-26T13:00:00Z' }],
+            selectedId: 'k1',
+        })
+        expect(html).toContain('Vale até')
     })
 })
