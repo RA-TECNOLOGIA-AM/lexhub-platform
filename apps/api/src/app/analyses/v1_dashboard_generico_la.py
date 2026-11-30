@@ -5,7 +5,7 @@ Gerado por scripts/copiar_v1/gerar_generico.py (banco laadv). Únicas trocas, ma
   * fetch_*: buscam pela fonte da V2 (`usar_fonte`), com o recorte de situação do processo da v1;
   * _get_dashboard_response: mesmo início da v1 (fontes, datas, _f/_a), só com os ramos abaixo;
   * fontes de outro banco saem de FETCHES_BY_DASHBOARD (chegam vazias, como na v1 com a fonte fora do ar).
-Dashboards: protocolo_LA, peticionamento_LA, org_doc_LA, pendencia_LA.
+Dashboards: protocolo_LA, peticionamento_LA, org_doc_LA, pendencia_LA, nps_LA.
 """
 
 import asyncio
@@ -15,6 +15,16 @@ from contextvars import ContextVar
 from app.analyses.common import periodo  # V2: período e variação vs período anterior num módulo só
 from app.analyses.common import conversao  # V2: conversões dos valores do banco num módulo só
 from app.analyses.common import memo  # V2: cache por pedido (a mesma conta uma vez por pedido)
+from app.analyses.LA.NPS_LA import (
+    get_comentarios as get_comentarios_LA,
+    get_feedbacks_melhoria as get_feedbacks_melhoria_LA,
+    get_feedbacks_positivos as get_feedbacks_positivos_LA,
+    get_nps_stats as get_nps_stats_LA,
+    get_respostas_tabela as get_respostas_tabela_LA,
+    group_nps_por_classificacao as group_nps_por_classificacao_LA,
+    group_nps_por_mes as group_nps_por_mes_LA,
+    group_nps_por_nota as group_nps_por_nota_LA,
+)
 from app.analyses.LA.org_doc_LA import (
     filter_org_doc_LA_por_funcionarios,
     filter_org_doc_LA_por_materia,
@@ -218,6 +228,11 @@ async def fetch_org_doc_LA() -> List[Dict[str, Any]]:
 # V2: v1 dashboard_routes.py:2840 -> fetch_data_with_cache('setor_pendencia_LA', ...)
 async def fetch_pendencias_LA() -> List[Dict[str, Any]]:
     return await _fetch_v2('setor_pendencia_LA')
+
+
+# V2: v1 dashboard_routes.py:3131 -> fetch_data_with_cache('nps_LA', ...)
+async def fetch_nps_LA() -> List[Dict[str, Any]]:
+    return await _fetch_v2('nps_LA')
 
 
 # v1: dashboard_routes.py:2280
@@ -639,11 +654,12 @@ FETCHES_BY_DASHBOARD: Dict[str, List[Tuple[str, Any]]] = {
     "peticionamento_LA": [("peticionamento_LA", fetch_peticionamento_LA)],
     "org_doc_LA": [("org_doc_LA", fetch_org_doc_LA)],
     "pendencia_LA": [("pendencia_LA", fetch_pendencias_LA)],
+    "nps_LA": [("nps_LA", fetch_nps_LA)],
 }
 DASHBOARD_NAMES = set(FETCHES_BY_DASHBOARD)
 
 
-# v1: dashboard_routes.py:11255 — V2: início igual, só os ramos de protocolo_LA, peticionamento_LA, org_doc_LA, pendencia_LA
+# v1: dashboard_routes.py:11255 — V2: início igual, só os ramos de protocolo_LA, peticionamento_LA, org_doc_LA, pendencia_LA, nps_LA
 async def _get_dashboard_response(  # V2: só os parâmetros usados por estes dashboards
     dashboard_name: str,
     from_date: Optional[date],
@@ -870,7 +886,34 @@ async def _get_dashboard_response(  # V2: só os parâmetros usados por estes da
     # V2: (bloco de outros dashboards da v1 omitido)
     # V2: (bloco de outros dashboards da v1 omitido)
     # V2: (bloco de outros dashboards da v1 omitido)
-    # V2: (bloco de outros dashboards da v1 omitido)
+    if dashboard_name == "nps_LA":
+        respostas = _f("nps_LA")
+        stats = get_nps_stats_LA(respostas)
+        charts = {
+            "nps_por_classificacao": [
+                ChartDataPoint(**x) for x in group_nps_por_classificacao_LA(respostas)
+            ],
+            "nps_por_nota": [
+                ChartDataPoint(**x) for x in group_nps_por_nota_LA(respostas)
+            ],
+            "nps_por_mes": [
+                ChartDataPoint(**x) for x in group_nps_por_mes_LA(respostas)
+            ],
+            "nps_respostas_tabela": [
+                NpsRespostaRow(**x) for x in get_respostas_tabela_LA(respostas)
+            ],
+            "nps_feedbacks_melhoria": [
+                NpsFeedbackMelhoriaRow(**x) for x in get_feedbacks_melhoria_LA(respostas)
+            ],
+            "nps_feedbacks_positivos": [
+                NpsFeedbackPositivoRow(**x) for x in get_feedbacks_positivos_LA(respostas)
+            ],
+            "nps_comentarios": [
+                NpsComentarioRow(**x) for x in get_comentarios_LA(respostas)
+            ],
+        }
+        logger.info("Dashboard 'nps_LA' processado em %.2fs", time.time() - t0)
+        return DashboardResponse(dashboard="nps_LA", stats=DashboardStats(**stats), **charts)
     # V2: (bloco de outros dashboards da v1 omitido)
     # V2: (bloco de outros dashboards da v1 omitido)
     # V2: (bloco de outros dashboards da v1 omitido)
@@ -992,6 +1035,20 @@ async def get_pendencia_LA_dashboard(
     )
 
 
+# v1: dashboard_routes.py:32623 (rota sem os decoradores)
+async def get_nps_LA_dashboard(
+    from_date: Optional[date] = Query(None, alias="from"),
+    to_date: Optional[date] = Query(None, alias="to"),
+):
+    """Dashboard de NPS (Net Promoter Score) — banco LA.
+
+    Retorna métricas de satisfação (NPS, taxa de confiança, nível de informação,
+    nível de indicação, tempo médio de resposta) e tabelas de respostas,
+    feedbacks de melhoria, feedbacks positivos e comentários livres.
+    """
+    return await _get_dashboard_response("nps_LA", from_date, to_date)
+
+
 # V2: dashboard da v1 -> handler da rota e queries que ele busca (para a casca e o aquecedor do cache).
-HANDLERS = {"protocolo_LA": get_protocolo_LA_dashboard, "peticionamento_LA": get_peticionamento_LA_dashboard, "org_doc_LA": get_org_doc_LA_dashboard, "pendencia_LA": get_pendencia_LA_dashboard}
-QUERIES_POR_DASHBOARD = {'protocolo_LA': ('setor_protocolo_LA', 'comercial_geral_LA'), 'peticionamento_LA': ('setor_confeccao_LA',), 'org_doc_LA': ('setor_org_documentos_LA',), 'pendencia_LA': ('setor_pendencia_LA',)}
+HANDLERS = {"protocolo_LA": get_protocolo_LA_dashboard, "peticionamento_LA": get_peticionamento_LA_dashboard, "org_doc_LA": get_org_doc_LA_dashboard, "pendencia_LA": get_pendencia_LA_dashboard, "nps_LA": get_nps_LA_dashboard}
+QUERIES_POR_DASHBOARD = {'protocolo_LA': ('setor_protocolo_LA', 'comercial_geral_LA'), 'peticionamento_LA': ('setor_confeccao_LA',), 'org_doc_LA': ('setor_org_documentos_LA',), 'pendencia_LA': ('setor_pendencia_LA',), 'nps_LA': ('nps_LA',)}

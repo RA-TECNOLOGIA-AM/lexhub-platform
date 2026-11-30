@@ -68,6 +68,7 @@ import { metaAnualFor } from './mock/metaAnual.ts'
 import { preProtocoloFor } from './mock/preProtocolo.ts'
 import { peticionamentoLegadoFor } from './mock/peticionamentoLegado.ts'
 import { protocoloLegadoFor } from './mock/protocoloLegado.ts'
+import { npsFor } from './mock/nps.ts'
 import { sourceDetailFor } from './mock/sourceDetail.ts'
 import { createUnitIn, deleteUnitIn, restoreUnitIn, unitImpactIn, updateUnitIn } from './mock/units.ts'
 import { linkOfficeIn, productOffices } from './mock/offices.ts'
@@ -252,6 +253,7 @@ const MOCK_COMPLETO: Record<string, (unit: string, query: DashboardQuery) => unk
     'comercial-lexpre': comercialFor,
     'comissao-lexpre': comercialFor, // a v1 usava o mesmo endpoint do Comercial
     protocolo: protocoloLegadoFor,
+    nps: npsFor,
     peticionamento: peticionamentoLegadoFor,
     'org-documentos': orgDocumentosLegadoFor,
     pendencias: pendenciasLegadoFor,
