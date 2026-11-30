@@ -307,4 +307,114 @@ end;
 $$;
 reset role;
 
+-- 20261130100000: a chave vence 30 dias depois de aprovada. O Gestor pede de novo (a anterior foi revogada acima).
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000a7003","role":"authenticated"}';
+do $$
+declare
+    k uuid := api.request_api_key('org-teste-api', 'Renovação', jsonb_build_array(jsonb_build_object('setor', 'Protocolo', 'justificativa', 'Automação de metas do mês', 'validade', current_date + 30)));
+begin
+    perform set_config('teste.k_novo', k::text, true);
+    if (api.my_api_key('org-teste-api') ->> 'expires_at') is not null then
+        raise exception 'FALHOU: chave pendente não deveria ter expires_at';
+    end if;
+end;
+$$;
+
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000a7002","role":"authenticated"}';
+do $$
+declare
+    k uuid := current_setting('teste.k_novo')::uuid;
+begin
+    perform api.decide_api_key(k, true, array['Protocolo'], null);
+end;
+$$;
+reset role;
+
+do $$
+declare
+    v timestamptz := (select expires_at from app.api_keys where id = current_setting('teste.k_novo')::uuid);
+begin
+    if v is null or v < now() + interval '29 days' or v > now() + interval '31 days' then
+        raise exception 'FALHOU: aprovar deveria gravar expires_at em ~30 dias (veio %)', v;
+    end if;
+end;
+$$;
+
+-- Dentro da validade: alcança; vencida: não alcança.
+do $$
+declare
+    k uuid := current_setting('teste.k_novo')::uuid;
+begin
+    if app_private.api_key_scope(k, '20000000-0000-4000-8000-0000000a7001', 'd-prot') is distinct from 'all' then
+        raise exception 'FALHOU: chave dentro da validade deveria alcançar d-prot';
+    end if;
+    update app.api_keys set expires_at = now() - interval '1 minute' where id = k;
+    if app_private.api_key_scope(k, '20000000-0000-4000-8000-0000000a7001', 'd-prot') is not null then
+        raise exception 'FALHOU: chave vencida não deveria alcançar nada';
+    end if;
+end;
+$$;
+
+-- Vencida aparece como "expired" para o dono e na aba Encerradas do Desenvolvedor (não em Ativas).
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000a7003","role":"authenticated"}';
+do $$
+declare
+    v jsonb := api.my_api_key('org-teste-api');
+begin
+    if v ->> 'status' <> 'expired' or v ->> 'expires_at' is null then
+        raise exception 'FALHOU: my_api_key da chave vencida deveria vir expired com expires_at: %', v;
+    end if;
+end;
+$$;
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000a7002","role":"authenticated"}';
+do $$
+declare
+    k text := current_setting('teste.k_novo');
+begin
+    if exists (select 1 from jsonb_array_elements(api.list_api_keys('org-teste-api', 'active')) x where x ->> 'id' = k) then
+        raise exception 'FALHOU: chave vencida não deveria estar em Ativas';
+    end if;
+    if not exists (select 1 from jsonb_array_elements(api.list_api_keys('org-teste-api', 'closed')) x
+                   where x ->> 'id' = k and x ->> 'status' = 'expired') then
+        raise exception 'FALHOU: chave vencida deveria estar em Encerradas como expired';
+    end if;
+end;
+$$;
+
+-- Pedir de novo com a chave vencida: encerra a vencida (auditoria com reason expired) e abre o novo pedido.
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000a7003","role":"authenticated"}';
+do $$
+begin
+    perform set_config('teste.k_nova',
+        api.request_api_key('org-teste-api', 'Renovação 2', jsonb_build_array(jsonb_build_object('setor', 'Protocolo', 'justificativa', 'Automação de metas do mês', 'validade', current_date + 30)))::text, true);
+end;
+$$;
+reset role;
+
+do $$
+declare
+    k_velha uuid := current_setting('teste.k_novo')::uuid;
+    k_nova  uuid := current_setting('teste.k_nova')::uuid;
+begin
+    if k_nova = k_velha then
+        raise exception 'FALHOU: deveria abrir um pedido novo';
+    end if;
+    if (select status from app.api_keys where id = k_velha) <> 'revoked'
+       or (select tokens_valid_since from app.api_keys where id = k_velha) is null then
+        raise exception 'FALHOU: a chave vencida deveria ficar revogada com tokens_valid_since';
+    end if;
+    if not exists (select 1 from app.audit_log
+                   where target_id = k_velha::text and action = 'api_key.revoked'
+                     and metadata ->> 'reason' = 'expired') then
+        raise exception 'FALHOU: encerramento por vencimento deveria estar na auditoria (reason expired)';
+    end if;
+    if (select status from app.api_keys where id = k_nova) <> 'pending' then
+        raise exception 'FALHOU: o novo pedido deveria ficar pendente';
+    end if;
+    raise notice 'OK: chave de API vence em 30 dias';
+end;
+$$;
+
 rollback;

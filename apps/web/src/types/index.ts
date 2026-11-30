@@ -447,7 +447,8 @@ export type AccountSession = {
 }
 
 // Chave de API (API pública /v1). Pede: Owner, Desenvolvedor, Gestor ou Controller; aprova: Desenvolvedor.
-export type ApiKeyStatus = 'pending' | 'active' | 'rejected' | 'revoked'
+// expired = ativa que passou de expires_at (derivada no banco; vale 30 dias a partir da aprovação).
+export type ApiKeyStatus = 'pending' | 'active' | 'rejected' | 'revoked' | 'expired'
 export type ApiKeySectorStatus = 'pending' | 'approved' | 'rejected' | 'revoked'
 // Setor da chave: base = setor atual da pessoa (sem validade); extra = pedido com justificativa e validade.
 export type ApiKeySector = {
@@ -469,6 +470,7 @@ export type ApiKeyInfo = {
     revokedAt: string | null
     lastUsedAt: string | null
     lastUsedIp: string | null // IP da última leitura (só o último; o histórico fica na Auditoria)
+    expiresAt: string | null // fim da validade da chave (aprovação + 30 dias); null = pendente ou recusada
     sectors: ApiKeySector[]
 }
 // validade = AAAA-MM-DD (último dia em que o setor extra vale), entre amanhã e 365 dias.

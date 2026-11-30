@@ -4,7 +4,7 @@
 - `rotate`: POST /v1/auth/token. O refresh enviado deixa de valer; reusar um já trocado (inclusive em duas
   trocas simultâneas) revoga todos os tokens da chave.
 - `authenticate`: access token -> chave ativa. A chave vem do banco com cache curto (60 s), então revogar
-  vale sem esperar o token vencer.
+  vale sem esperar o token vencer. Chave vencida (`expires_at`) é chave inativa.
 """
 
 import time
@@ -60,6 +60,11 @@ class KeyCache:
 KEY_CACHE = KeyCache()
 
 
+def key_is_usable(key: ApiKey, now: datetime) -> bool:
+    """Chave ativa e dentro da validade (expires_at None = sem prazo). `now` é o da chamada, não o do cache."""
+    return key.status == "active" and (key.expires_at is None or now < key.expires_at)
+
+
 def _secret(settings) -> str:
     if not settings.PUBLIC_API_JWT_SECRET:
         raise RuntimeError("PUBLIC_API_JWT_SECRET não configurado")
@@ -98,7 +103,7 @@ async def rotate(repo: ApiKeyRepo, refresh_token: str, settings, now: datetime) 
     if now >= row.expires_at:
         raise RefreshRejected("vencido", row.key_id)
     key = await repo.get_key(row.key_id)
-    if key is None or key.status != "active":
+    if key is None or not key_is_usable(key, now):
         raise RefreshRejected("chave_inativa", row.key_id)
     if not await repo.consume_refresh(row.id, now):
         await repo.revoke_all(row.key_id, now)
@@ -114,7 +119,7 @@ async def authenticate(
 ) -> ApiKey:
     claims = verify_access_token(access_token, _secret(settings), now)
     key = await cache.get(repo, claims.key_id)
-    if key is None or key.status != "active":
+    if key is None or not key_is_usable(key, now):
         raise InvalidAccessToken("chave inativa")
     # O iat do JWT tem precisão de segundos: compara com tokens_valid_since truncado.
     since = key.tokens_valid_since

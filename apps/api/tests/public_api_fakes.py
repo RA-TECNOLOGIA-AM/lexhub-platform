@@ -23,9 +23,16 @@ class FakeApiKeyRepo:
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
     def add_key(
-        self, key_id="k1", user_id="u1", org_id="o1", org_slug="lexgroup", status="active", tvs=None
+        self,
+        key_id="k1",
+        user_id="u1",
+        org_id="o1",
+        org_slug="lexgroup",
+        status="active",
+        tvs=None,
+        expires_at=None,
     ):
-        self.keys[key_id] = ApiKey(key_id, org_id, org_slug, user_id, status, tvs)
+        self.keys[key_id] = ApiKey(key_id, org_id, org_slug, user_id, status, tvs, expires_at)
         return self.keys[key_id]
 
     async def get_key(self, key_id):

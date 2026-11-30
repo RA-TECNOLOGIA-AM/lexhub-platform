@@ -144,3 +144,42 @@ async def test_sem_segredo_nao_emite():
             SimpleNamespace(**{**vars(SETTINGS), "PUBLIC_API_JWT_SECRET": ""}),
             NOW,
         )
+
+
+@sync
+async def test_authenticate_recusa_chave_vencida():
+    repo = FakeApiKeyRepo()
+    repo.add_key(expires_at=NOW - timedelta(seconds=1))
+    pair = await issue_pair(repo, repo.keys["k1"], SETTINGS, NOW - timedelta(days=1))
+    with pytest.raises(InvalidAccessToken):
+        await authenticate(repo, pair.access_token, SETTINGS, NOW, KeyCache())
+
+
+@sync
+async def test_authenticate_usa_o_now_da_chamada_com_chave_em_cache():
+    repo = FakeApiKeyRepo()
+    repo.add_key(expires_at=NOW + timedelta(hours=1))
+    pair = await issue_pair(repo, repo.keys["k1"], SETTINGS, NOW)
+    cache = KeyCache()
+    assert (await authenticate(repo, pair.access_token, SETTINGS, NOW, cache)).id == "k1"
+    with pytest.raises(InvalidAccessToken):
+        await authenticate(repo, pair.access_token, SETTINGS, NOW + timedelta(hours=2), cache)
+    assert repo.calls.count("get_key") == 1  # a segunda chamada veio do cache
+
+
+@sync
+async def test_authenticate_sem_expires_at_continua_valendo():
+    repo = FakeApiKeyRepo()
+    repo.add_key(expires_at=None)
+    pair = await issue_pair(repo, repo.keys["k1"], SETTINGS, NOW)
+    assert (await authenticate(repo, pair.access_token, SETTINGS, NOW, KeyCache())).id == "k1"
+
+
+@sync
+async def test_rotate_recusa_refresh_de_chave_vencida():
+    repo = FakeApiKeyRepo()
+    repo.add_key(expires_at=NOW + timedelta(hours=1))
+    pair = await issue_pair(repo, repo.keys["k1"], SETTINGS, NOW)
+    with pytest.raises(RefreshRejected) as exc:
+        await rotate(repo, pair.refresh_token, SETTINGS, NOW + timedelta(hours=2))
+    assert exc.value.reason == "chave_inativa"

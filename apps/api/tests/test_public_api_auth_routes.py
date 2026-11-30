@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -44,6 +44,13 @@ def test_tokens_sem_chave_ativa_404(api, signer, keys):
     keys.add_key(user_id=USER_ID, status="pending")
     r = api.post(TOKENS, headers=auth(signer))
     assert r.status_code == 404
+
+
+def test_tokens_chave_vencida_404(api, signer, keys, repo):
+    keys.add_key(user_id=USER_ID, expires_at=NOW - timedelta(seconds=1))
+    r = api.post(TOKENS, headers=auth(signer))
+    assert r.status_code == 404
+    assert repo.audits == []
 
 
 def test_tokens_emite_par_e_audita(api, signer, keys, repo):

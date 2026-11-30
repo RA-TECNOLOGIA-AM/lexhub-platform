@@ -26,6 +26,7 @@ const ROW = {
     revoked_at: null,
     last_used_at: null,
     last_used_ip: '10.0.0.5',
+    expires_at: '2026-12-26T13:00:00Z',
     sectors: [
         { setor: 'Comercial', base: true, status: 'approved' },
         {
@@ -87,6 +88,7 @@ describe('createApiKeysClient', () => {
             revokedAt: null,
             lastUsedAt: null,
             lastUsedIp: '10.0.0.5',
+            expiresAt: '2026-12-26T13:00:00Z',
             sectors: [
                 { setor: 'Comercial', base: true, status: 'approved', justificativa: null, expiresAt: null },
                 {
@@ -98,6 +100,13 @@ describe('createApiKeysClient', () => {
                 },
             ],
         })
+    })
+
+    it('sem expires_at na resposta (chave pendente), expiresAt vira null', async () => {
+        const { expires_at: _drop, ...pending } = ROW
+        const { supabase } = fakeSupabase({ data: { ...pending, status: 'pending' } })
+        const key = await createApiKeysClient(supabase, fakeHttp({}).http).getMyApiKey('lexgroup')
+        expect(key?.expiresAt).toBeNull()
     })
 
     it('sem chave: getMyApiKey devolve null; elegibilidade vem em camelCase', async () => {
