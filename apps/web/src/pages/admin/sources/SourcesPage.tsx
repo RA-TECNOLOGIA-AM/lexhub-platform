@@ -194,6 +194,7 @@ export function SourcesPage() {
                 <SourceDetailDialog
                     org={org}
                     unit={current.unit.code}
+                    units={data?.units.map((u) => ({ code: u.unit.code, name: u.unit.name })) ?? []}
                     source={open.id}
                     name={open.name}
                     freshness={freshness?.[open.id]}

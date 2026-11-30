@@ -112,6 +112,9 @@ QUERIES = (
     "demanda_rubrica_reunida_lexpre_NG",
     "log_setor_demanda_lexpre_NG",
 )
+# public.escritorio (lexpre): 3 = LARJ (o Marketing do RJ é novo na V2).
+ESCRITORIO_LARJ = 3
+
 # metrics_ads.facebook_ads (banco ng): sem coluna de escritório; as contas são da NG.
 QUERY_FACEBOOK = "facebook_ads"
 
@@ -291,12 +294,12 @@ async def build(ctx: DashboardContext) -> dict[str, Any]:
         **aquisicao_charts,
         **organico_charts,
     }
-    # V2: o nome da v1 (as chaves seguem com o prefixo marketing_lexpre_ng_ nas duas unidades, como na v1).
-    nome_v1 = (
-        "marketing_lexpre_LA"
-        if escritorio_marketing_lexpre == ESCRITORIO_LAAM_MARKETING_LEXPRE
-        else "marketing_lexpre_NG"
-    )
+    # V2: o nome da v1 (as chaves seguem com o prefixo marketing_lexpre_ng_ em todas as unidades, como na v1).
+    # O LARJ (escritório 3) não tinha a página na v1: entrou na V2 com o nome no mesmo padrão.
+    nome_v1 = {
+        ESCRITORIO_LAAM_MARKETING_LEXPRE: "marketing_lexpre_LA",
+        ESCRITORIO_LARJ: "marketing_lexpre_RJ",
+    }.get(escritorio_marketing_lexpre, "marketing_lexpre_NG")
     return {"dashboard": nome_v1, "stats": stats, "charts": charts}
 
 

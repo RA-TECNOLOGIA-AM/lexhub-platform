@@ -42,9 +42,11 @@ class SourceRefsRepo(Protocol):
     # A pessoa logada naquela organização, como aparece na fonte; None = vínculo ainda não feito.
     async def member_ref(self, user_id: str, org_id: str, source_db: str) -> str | None: ...
 
-    # Das contas de anúncios da Meta da unidade (keys 'fb_...'), as que o Marketing já pode ler: as ligadas,
-    # se TODAS as ligadas já têm o histórico completo; senão nenhuma (a unidade segue no banco ng).
-    async def ads_ready(self, keys: list[str]) -> list[str]: ...
+    # As contas de anúncios da Meta que o Marketing da unidade já pode ler: as da unidade (keys 'fb_...' em
+    # unit_source_refs) e as de outras unidades da organização que mandam campanhas para ela (Separar por
+    # campanha, config.campaign_units). Só as ligadas, e só se TODAS as ligadas já têm o histórico
+    # completo; senão nenhuma (a unidade segue no banco ng).
+    async def ads_ready(self, org_id: str, unit_code: str, keys: list[str]) -> list[str]: ...
 
 
 _MEMBER_REF_SQL = """
@@ -65,7 +67,12 @@ select ds.key,
          and s.collect_version = coalesce((ds.config ->> 'collect_version')::int, 1) as ready
   from app.data_sources ds
   left join app.facebook_ads_sync_state s on s.source_id = ds.id and s.dataset = 'ads'
- where ds.key = any($1::text[]) and ds.active and ds.connector = 'facebook_ads'
+ where ds.active and ds.connector = 'facebook_ads'
+   and (ds.key = any($1::text[])
+        or (ds.org_id = $2::uuid
+            and jsonb_typeof(ds.config -> 'campaign_units') = 'array'
+            and exists (select 1 from jsonb_array_elements(ds.config -> 'campaign_units') r
+                         where upper(r ->> 'unit') = upper($3))))
  order by ds.key
 """
 
@@ -77,10 +84,9 @@ class PgSourceRefsRepo:
     async def member_ref(self, user_id: str, org_id: str, source_db: str) -> str | None:
         return await self._pool.fetchval(_MEMBER_REF_SQL, user_id, org_id, source_db)
 
-    async def ads_ready(self, keys: list[str]) -> list[str]:
-        if not keys:
-            return []
-        ligadas = [r for r in await self._pool.fetch(_ADS_READY_SQL, keys) if r["enabled"]]
+    async def ads_ready(self, org_id: str, unit_code: str, keys: list[str]) -> list[str]:
+        rows = await self._pool.fetch(_ADS_READY_SQL, keys, org_id, unit_code)
+        ligadas = [r for r in rows if r["enabled"]]
         if not all(r["ready"] for r in ligadas):
             return []
         return [r["key"] for r in ligadas]

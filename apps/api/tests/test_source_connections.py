@@ -676,6 +676,33 @@ def test_personalizar_detalhamento_novo_refaz_o_historico(client, signer, fx, ad
     assert r.status_code == 409
 
 
+def test_separar_por_campanha_salva_sem_coletar_de_novo(client, signer, fx, ads):
+    _connected_ads(fx)
+    fx.repo.units[("cliente", "RJ")] = "unit-rj"
+    url = "/orgs/cliente/sources/fb_mc_000001/facebook-ads/settings"
+    regras = [{"match": " [RJ] ", "unit": "rj"}, {"match": "[rj]", "unit": "MC"}]  # 2ª: mesmo trecho
+    r = client.put(url, json={"settings": {"campaignUnits": regras}}, headers=auth(signer))
+    out = r.json()
+    assert r.status_code == 200 and out["recollect"] is False
+    assert out["settings"]["campaignUnits"] == [{"match": "[RJ]", "unit": "RJ"}]
+    assert fx.repo.calls[0][2]["campaign_units"] == [{"match": "[RJ]", "unit": "RJ"}]
+    assert fx.repo.calls[0][2]["collect_version"] == 1
+
+
+def test_separar_por_campanha_recusa_unidade_inexistente_ou_a_dona_da_conta(client, signer, fx, ads):
+    _connected_ads(fx)
+    url = "/orgs/cliente/sources/fb_mc_000001/facebook-ads/settings"
+    r = client.put(
+        url, json={"settings": {"campaignUnits": [{"match": "[RJ]", "unit": "RJ"}]}}, headers=auth(signer)
+    )
+    assert r.status_code == 422 and "não existe" in r.json()["detail"]
+    r = client.put(
+        url, json={"settings": {"campaignUnits": [{"match": "[MC]", "unit": "MC"}]}}, headers=auth(signer)
+    )
+    assert r.status_code == 422 and "própria conta" in r.json()["detail"]
+    assert fx.repo.calls == []
+
+
 def test_ler_token_antes_e_depois_de_conectar(client, signer, fx, ads):
     fx.repo.admins.add(USER_ID)
     r = client.post("/sources/facebook-ads/token", json={"token": TOKEN}, headers=auth(signer))

@@ -6,12 +6,14 @@ import { toDataError } from '../../../services/errors.ts'
 import { useAsync } from '../../../hooks/useAsync.ts'
 import { AdsSettingsForm } from './AdsSettingsForm.tsx'
 import { AdsPreviewView } from './AdsPreviewView.tsx'
-import { backfillLabel, needsRecollect, settingsProblem } from './facebookAds.ts'
+import { backfillLabel, campaignUnitsProblem, needsRecollect, settingsProblem } from './facebookAds.ts'
 
 type AdsCustomizeProps = {
     org: string
     source: string // chave da fonte
     currency: string
+    units?: { code: string; name: string }[] // Separar por campanha: as unidades da organização
+    ownerUnit?: string // a unidade dona da conta
     onSaved: (recollect: boolean) => void
     onCancel: () => void
 }
@@ -19,7 +21,7 @@ type AdsCustomizeProps = {
 // Módulo: Personalizar coleta de uma fonte Facebook Ads já conectada (com o token salvo). Lê as opções da conta
 // na Meta, mostra a personalização atual, a prévia e salva. Se o que é coletado mudar, avisa que o histórico
 // vai ser buscado de novo.
-export function AdsCustomize({ org, source, currency, onSaved, onCancel }: AdsCustomizeProps) {
+export function AdsCustomize({ org, source, currency, units, ownerUnit, onSaved, onCancel }: AdsCustomizeProps) {
     const { data, error } = useAsync(() => dataClient.getFacebookAdsOptions(org, source), [org, source])
     if (error) {
         return (
@@ -41,6 +43,8 @@ export function AdsCustomize({ org, source, currency, onSaved, onCancel }: AdsCu
             org={org}
             source={source}
             currency={currency}
+            units={units}
+            ownerUnit={ownerUnit}
             options={data}
             initial={data.settings}
             onSaved={onSaved}
@@ -53,6 +57,8 @@ function AdsCustomizeForm({
     org,
     source,
     currency,
+    units,
+    ownerUnit,
     options,
     initial,
     onSaved,
@@ -62,7 +68,7 @@ function AdsCustomizeForm({
     const [sample, setSample] = useState<AdsPreview | null>(null)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState<string | null>(null)
-    const problem = settingsProblem(settings)
+    const problem = settingsProblem(settings) ?? campaignUnitsProblem(settings.campaignUnits, ownerUnit)
     const recollect = needsRecollect(initial, settings)
 
     async function run(action: () => Promise<void>) {
@@ -95,6 +101,8 @@ function AdsCustomizeForm({
                 conversions={options.conversions}
                 currency={currency}
                 disabled={busy}
+                units={units}
+                ownerUnit={ownerUnit}
             />
             {recollect && (
                 <p className="ads-note" role="status">

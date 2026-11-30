@@ -30,7 +30,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Annotated, Any, Literal, Protocol, Self
 
 import httpx
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from app.connection_check import Check, CheckResult
 
@@ -169,6 +169,11 @@ class AdsSettings:
     backfill_days: int = 1095
     creatives: bool = True
     collect_version: int = 1  # sobe quando a coleta precisa refazer o histórico
+    # Separar por campanha (conta usada por mais de uma unidade): (trecho do nome, código da unidade), na
+    # ordem; a primeira regra cujo trecho aparece no nome da campanha (sem diferenciar maiúsculas) manda a
+    # campanha para aquela unidade. O resto fica com a unidade dona da conta. Não muda o que é coletado,
+    # só quem vê (app/dashboards/anuncios_meta.py).
+    campaign_units: tuple[tuple[str, str], ...] = ()
 
     @classmethod
     def from_config(cls, config: dict[str, Any]) -> "AdsSettings":
@@ -182,6 +187,11 @@ class AdsSettings:
             backfill_days=int(config.get("backfill_days") or d.backfill_days),
             creatives=bool(config.get("creatives", d.creatives)),
             collect_version=int(config.get("collect_version") or 1),
+            campaign_units=tuple(
+                (str(r["match"]), str(r["unit"]))
+                for r in config.get("campaign_units") or ()
+                if isinstance(r, dict) and r.get("match") and r.get("unit")
+            ),
         )
 
     def to_config(self) -> dict[str, Any]:
@@ -193,6 +203,7 @@ class AdsSettings:
             "backfill_days": self.backfill_days,
             "creatives": self.creatives,
             "collect_version": self.collect_version,
+            "campaign_units": [{"match": m, "unit": u} for m, u in self.campaign_units],
         }
 
     def to_api(self) -> dict[str, Any]:
@@ -204,6 +215,7 @@ class AdsSettings:
             "breakdowns": list(self.breakdowns),
             "backfillDays": self.backfill_days,
             "creatives": self.creatives,
+            "campaignUnits": [{"match": m, "unit": u} for m, u in self.campaign_units],
         }
 
     def needs_recollect(self, new: "AdsSettings") -> bool:
@@ -230,6 +242,21 @@ ActionType = Annotated[str, Field(pattern=r"^[a-z0-9_.]{1,80}$")]
 CampaignId = Annotated[str, Field(pattern=r"^\d{1,30}$")]
 
 
+def _unique_rules(rules: Iterable[tuple[str, str]]) -> tuple[tuple[str, str], ...]:
+    """O mesmo trecho (sem diferenciar maiúsculas) duas vezes: fica a primeira regra, a que a separação usa."""
+    seen: dict[str, tuple[str, str]] = {}
+    for match, unit in rules:
+        seen.setdefault(match.casefold(), (match, unit))
+    return tuple(seen.values())
+
+
+class CampaignUnitIn(BaseModel):
+    """Uma regra de Separar por campanha: o trecho do nome da campanha e a unidade que vê essas campanhas."""
+
+    match: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    unit: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
+
+
 class AdsSettingsIn(BaseModel):
     """A personalização que a tela manda (Conectar e Personalizar coleta)."""
 
@@ -241,6 +268,7 @@ class AdsSettingsIn(BaseModel):
     breakdowns: list[Breakdown] = Field(default_factory=list, max_length=4)
     backfillDays: Literal[90, 365, 1095] = 1095
     creatives: bool = True
+    campaignUnits: list[CampaignUnitIn] = Field(default_factory=list, max_length=20)
 
     def to_settings(self, collect_version: int = 1) -> AdsSettings:
         return AdsSettings(
@@ -251,6 +279,7 @@ class AdsSettingsIn(BaseModel):
             backfill_days=self.backfillDays,
             creatives=self.creatives,
             collect_version=collect_version,
+            campaign_units=_unique_rules((r.match, r.unit.upper()) for r in self.campaignUnits),
         )
 
 

@@ -185,6 +185,26 @@ def _wake_ads(ads_sync: Any) -> None:
         ads_sync.wake()
 
 
+async def check_campaign_units(
+    repo: SourceAdminRepo, org_slug: str, owner_unit_id: str | None, settings: AdsSettings
+) -> None:
+    """Separar por campanha: cada regra manda para uma unidade da organização, que não é a dona da conta
+    (o que nenhuma regra pega já fica com ela). 422 com o motivo."""
+    for match, unit in settings.campaign_units:
+        unit_id = await repo.unit_id(org_slug, unit)
+        if unit_id is None:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f'Separar por campanha: a unidade "{unit}" não existe.',
+            )
+        if unit_id == owner_unit_id:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f'Separar por campanha: "{match}" aponta para a unidade da própria conta, que já '
+                "fica com tudo o que nenhuma regra pega.",
+            )
+
+
 def ads_config(info: AccountInfo, settings: AdsSettings) -> dict[str, Any]:
     """app.data_sources.config do Facebook Ads: a conta (o que a Meta devolveu) + a personalização."""
     return {
@@ -346,6 +366,7 @@ async def connect_source(
         secret, config, writer_ack = body.url.strip(), {"tab": body.tab}, False
         detail, schema = f"Google Planilhas · aba {body.tab}", result.schema_cache
     elif isinstance(body, FacebookAdsIn):
+        await check_campaign_units(repo, org_slug, unit_id, body.settings.to_settings())
         account = normalize_account(body.adAccountId)
         if account is None:
             bad = CheckResult([Check("read", False, BAD_ACCOUNT)])

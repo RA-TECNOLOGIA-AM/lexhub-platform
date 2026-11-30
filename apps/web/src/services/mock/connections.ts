@@ -443,6 +443,7 @@ function adsConfig(settings: AdsSettings, collectVersion: number): Record<string
         backfill_days: settings.backfillDays,
         creatives: settings.creatives,
         collect_version: collectVersion,
+        campaign_units: settings.campaignUnits.map((r) => ({ match: r.match.trim(), unit: r.unit })),
     }
 }
 
@@ -454,6 +455,7 @@ function adsSettingsOf(c: Record<string, unknown>): AdsSettings {
         breakdowns: (c.breakdowns as AdsSettings['breakdowns']) ?? [],
         backfillDays: (c.backfill_days as AdsSettings['backfillDays']) ?? 1095,
         creatives: c.creatives === undefined ? true : Boolean(c.creatives),
+        campaignUnits: (c.campaign_units as AdsSettings['campaignUnits']) ?? [],
     }
 }
 

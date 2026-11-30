@@ -325,16 +325,19 @@ class FakeSources:
         self.by_db: dict[str, dict[str, list]] = {}
         self.disabled: set[str] = set()  # fontes desligadas na tela (fetch -> SourceDisabled)
         self.loading: set[str] = set()  # contas da Meta ainda carregando o histórico
+        self.routed: dict[str, list[str]] = {}  # unidade -> contas de outras unidades com campanhas para ela
         self.last: FakeSource | None = None
 
     async def member_ref(self, user_id, org_id, source_db):
         return self.members.get((user_id, org_id, source_db))
 
-    async def ads_ready(self, keys):
-        """Contas da Meta: as ligadas, se nenhuma estiver carregando o histórico (`loading`)."""
-        if any(k in self.loading for k in keys if k not in self.disabled):
+    async def ads_ready(self, org_id, unit_code, keys):
+        """Contas da Meta: as da unidade + as que mandam campanhas para ela (`routed`: unidade -> keys), as
+        ligadas, se nenhuma estiver carregando o histórico (`loading`)."""
+        todas = sorted({*keys, *self.routed.get(unit_code, ())} - self.disabled)
+        if any(k in self.loading for k in todas):
             return []
-        return [k for k in keys if k not in self.disabled]
+        return todas
 
     def factory(self, db_name):
         if db_name in self.disabled:

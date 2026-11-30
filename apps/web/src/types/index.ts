@@ -713,7 +713,12 @@ export type AdsSettings = {
     breakdowns: AdsBreakdown[]
     backfillDays: AdsBackfillDays // quanto buscar na primeira coleta
     creatives: boolean // guardar título, texto, imagem e link dos anúncios
+    // Separar por campanha (conta usada por mais de uma unidade): a primeira regra cujo trecho aparece no
+    // nome da campanha manda a campanha para a unidade; o resto fica com a unidade dona da conta.
+    campaignUnits: AdsCampaignUnit[]
 }
+
+export type AdsCampaignUnit = { match: string; unit: string } // trecho do nome da campanha -> código da unidade
 
 export type AdsAccount = { id: string; name: string; currency: string; timezone: string; status: string | null }
 

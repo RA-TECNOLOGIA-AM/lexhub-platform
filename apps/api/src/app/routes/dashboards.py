@@ -145,11 +145,12 @@ async def _prepare(
         # Só as linhas da unidade da tela nas queries que aceitam o recorte (app/unit_scope.py).
         source = scope_source(source, source_db, unit_ref, module.unit_scoped)
     extra_sources = {db: sources(db) for db in extra_refs}
-    # Facebook Ads: as contas da Meta conectadas na unidade, quando todas já têm o histórico completo
-    # (app/dashboards/anuncios_meta.py); senão, o módulo segue no banco ng.
+    # Facebook Ads: as contas da Meta da unidade (e as que mandam campanhas para ela), quando todas já têm o
+    # histórico completo (app/dashboards/anuncios_meta.py); senão, o módulo segue no banco ng.
     ads_sources: dict = {}
-    if module.meta_ads and (keys := ads_keys(access.source_refs)):
-        ads_sources = {key: sources(key) for key in await refs.ads_ready(keys)}
+    if module.meta_ads:
+        ready = await refs.ads_ready(access.org_id, access.unit_code, ads_keys(access.source_refs))
+        ads_sources = {key: sources(key) for key in ready}
     ctx = DashboardContext(
         source=source,
         source_db=source_db,
@@ -161,6 +162,7 @@ async def _prepare(
         extra_sources=extra_sources,
         extra_refs=extra_refs,
         ads_sources=ads_sources,
+        unit_code=access.unit_code,
         remember=_remember(
             get_result_memo(request),
             # Tudo que muda o cálculo além do que o módulo põe na chave (período, filtros...). O dia

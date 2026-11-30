@@ -5,6 +5,11 @@ A coleta (app/facebook_ads_sync.py) guarda cada conta no próprio LexHub; a font
 Cada conta é ligada a uma unidade na tela (app.unit_source_refs, key 'fb_...'): a NG lê as contas dela, a LA
 as dela. Unidade sem conta conectada segue no banco ng, como antes.
 
+Separar por campanha (conta usada por mais de uma unidade, ex.: a da LA também anuncia para o RJ): regras na
+personalização da conta (config.campaign_units: trecho do nome da campanha -> unidade). Cada linha chega
+com a `unidade` que a vê (app/registered_sources.py) e aqui fica só a da tela. A unidade de destino lê a
+conta sem conectá-la (SourceRefsRepo.ads_ready a inclui).
+
 A troca é por unidade e tudo-ou-nada (a casca, app/routes/dashboards.py, com SourceRefsRepo.ads_ready): só
 quando todas as contas ligadas da unidade já têm o histórico completo. Uma conta ainda carregando deixaria o
 gasto pela metade, então enquanto isso a unidade segue no banco ng. Conta desligada na tela fica de fora; a
@@ -41,7 +46,17 @@ async def linhas_da_unidade(ctx: DashboardContext) -> list[dict[str, Any]] | Non
             rows += await fonte.fetch(ADS_QUERY)
         except SourceUnavailable as exc:  # inclui SourceDisabled (desligada na tela)
             logger.warning("Facebook Ads '%s' fora do Marketing: %s", key, type(exc).__name__)
-    return rows
+    return da_unidade(rows, ctx.unit_code)
+
+
+def da_unidade(rows: list[dict[str, Any]], unit_code: str) -> list[dict[str, Any]]:
+    """As linhas que a unidade vê (coluna `unidade`, Separar por campanha), sem a coluna."""
+    code = unit_code.upper()
+    return [
+        {k: v for k, v in r.items() if k != "unidade"}
+        for r in rows
+        if str(r.get("unidade") or "").upper() == code
+    ]
 
 
 class ComAnunciosDaMeta:

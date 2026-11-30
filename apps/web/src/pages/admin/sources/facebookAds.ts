@@ -2,6 +2,7 @@ import type {
     AdsBackfillDays,
     AdsBreakdown,
     AdsCampaignOption,
+    AdsCampaignUnit,
     AdsConversionOption,
     AdsMetricGroup,
     AdsOptions,
@@ -22,6 +23,7 @@ export const DEFAULT_ADS_SETTINGS: AdsSettings = {
     breakdowns: [],
     backfillDays: 1095,
     creatives: true,
+    campaignUnits: [],
 }
 
 // O que vem sempre (não dá para desligar): o básico para custo por resultado, CTR, CPC e CPM.
@@ -201,7 +203,43 @@ export function settingsFromConfig(config: Record<string, unknown>): AdsSettings
             ? (backfill as AdsBackfillDays)
             : DEFAULT_ADS_SETTINGS.backfillDays,
         creatives: config.creatives === undefined ? true : Boolean(config.creatives),
+        campaignUnits: campaignUnitsFromConfig(config.campaign_units),
     }
+}
+
+// As regras de Separar por campanha guardadas na config ([{match, unit}]); o que não for regra fica de fora.
+function campaignUnitsFromConfig(value: unknown): AdsCampaignUnit[] {
+    if (!Array.isArray(value)) return []
+    return value.flatMap((r) =>
+        r && typeof r === 'object' && 'match' in r && 'unit' in r && r.match && r.unit
+            ? [{ match: String(r.match), unit: String(r.unit) }]
+            : [],
+    )
+}
+
+// O que impede salvar as regras de Separar por campanha (null = pode). `owner`: a unidade dona da conta.
+export function campaignUnitsProblem(rules: AdsCampaignUnit[], owner?: string): string | null {
+    const seen = new Set<string>()
+    for (const r of rules) {
+        const match = r.match.trim()
+        if (!match) return 'Separar por campanha: preencha o trecho do nome da campanha em todas as regras.'
+        if (!r.unit) return `Separar por campanha: escolha a unidade de “${match}”.`
+        if (owner && r.unit === owner) {
+            return `Separar por campanha: “${match}” aponta para a unidade da própria conta, que já fica com o resto.`
+        }
+        const key = match.toLocaleLowerCase('pt-BR')
+        if (seen.has(key)) return `Separar por campanha: o trecho “${match}” está repetido.`
+        seen.add(key)
+    }
+    return null
+}
+
+// A unidade que vê uma campanha (mesma regra da API, app/dashboards/anuncios_meta.py): a primeira regra cujo
+// trecho aparece no nome, sem diferenciar maiúsculas; sem regra, a dona da conta (null).
+export function campaignUnitOf(name: string, rules: AdsCampaignUnit[]): string | null {
+    const lower = name.toLocaleLowerCase('pt-BR')
+    const rule = rules.find((r) => r.match.trim() && lower.includes(r.match.trim().toLocaleLowerCase('pt-BR')))
+    return rule ? rule.unit : null
 }
 
 // As conversões padrão de uma conta: leads e conversas, se a conta tem; senão a que mais aconteceu.
@@ -218,7 +256,7 @@ export function settingsProblem(settings: AdsSettings): string | null {
     if (settings.campaigns !== null && settings.campaigns.length === 0) {
         return 'Escolha ao menos uma campanha (ou volte para "Todas as campanhas").'
     }
-    return null
+    return campaignUnitsProblem(settings.campaignUnits)
 }
 
 // Muda o que é coletado (a coleta refaz o histórico)? Só conversões e criativos não mudam (mesma regra da API).
@@ -256,6 +294,12 @@ export function describeSettings(settings: AdsSettings, conversionLabel: (type: 
         ['Detalhamentos', settings.breakdowns.map(breakdownLabel).join(', ') || 'Nenhum'],
         ['Histórico', backfillLabel(settings.backfillDays)],
         ['Criativos', settings.creatives ? 'Guardados' : 'Não guardados'],
+        [
+            'Separar por campanha',
+            settings.campaignUnits.length === 0
+                ? 'Não (tudo nesta unidade)'
+                : settings.campaignUnits.map((r) => `“${r.match}” → ${r.unit}`).join(', '),
+        ],
     ]
 }
 
