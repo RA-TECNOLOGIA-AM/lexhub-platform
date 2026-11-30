@@ -277,6 +277,43 @@ QUERIES: dict[str, dict] = {
         "description": "Componentes reais de cada demanda de rubrica 'reunida' (pacote), por demanda específica (banco lexpre).",
         "params": [],
     },
+    # Novo na V2 (30/11/2026): o telefone do cliente no relatório de Leads do Marketing (LexPre). Um atendimento por
+    # linha; o 1º telefone cadastrado do cliente (contato_customer) e os outros, sem repetir.
+    "contatos_cliente_lexpre": {
+        "database": "lexpre",
+        "query": """
+        SELECT
+            a.id AS "ATENDIMENTO",
+            (array_agg(t.telefone ORDER BY t.primeiro))[1] AS "TELEFONE",
+            NULLIF(array_to_string((array_agg(t.telefone ORDER BY t.primeiro))[2:], ' / '), '') AS "OUTROS_TELEFONES"
+        FROM public.atendimento a
+        JOIN (
+            SELECT customer_id, btrim(telefone) AS telefone, min(id) AS primeiro
+            FROM public.contato_customer
+            WHERE btrim(coalesce(telefone, '')) <> ''
+            GROUP BY customer_id, btrim(telefone)
+        ) t ON t.customer_id = a.customer_id
+        GROUP BY a.id
+        """,
+        "description": "Telefones do cliente de cada atendimento (lexpre), para o relatório de Leads do Marketing.",
+        "params": [],
+    },
+    # Novo na V2 (30/11/2026): o telefone do cliente no relatório de Leads do Marketing (banco NG). Um atendimento por
+    # linha, com o phone e o phone_2 do cliente (customers).
+    "contatos_cliente_NG": {
+        "database": "ng",
+        "query": """
+        SELECT
+            a.id AS "ID_ACTION",
+            NULLIF(btrim(c.phone), '') AS "TELEFONE",
+            NULLIF(btrim(c.phone_2), '') AS "OUTROS_TELEFONES"
+        FROM "public".actions a
+        JOIN "public".customers c ON c.id = a.customer
+        WHERE NULLIF(btrim(c.phone), '') IS NOT NULL OR NULLIF(btrim(c.phone_2), '') IS NOT NULL
+        """,
+        "description": "Telefones do cliente de cada atendimento (banco NG), para o relatório de Leads do Marketing.",
+        "params": [],
+    },
     # v1: queries.py:1220, "perfil_clientes_lexpre" (copiada em 25/11/2026). Marketing (LexPre).
     "perfil_clientes_lexpre": {
         "database": "lexpre",

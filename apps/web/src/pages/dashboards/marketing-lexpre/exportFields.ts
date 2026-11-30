@@ -1,6 +1,7 @@
 import type { ExportReport } from '../../../lib/exportFields.ts'
 
-// Espelha `CAMPOS_EXPORT` e `CAMPOS_EXPORT_FACEBOOK` (app/analyses/NG/marketing_lexpre.py, cópia da v1). Mudou no
+// Espelha `CAMPOS_LEADS` (app/dashboards/marketing_lexpre.py: `CAMPOS_EXPORT` da v1 + o telefone, novo na V2) e
+// `CAMPOS_EXPORT_FACEBOOK` (app/analyses/NG/marketing_lexpre.py, cópia da v1). Mudou no
 // servidor? Muda aqui também: a API só aceita campos da lista dela.
 export const marketingExport: ExportReport[] = [
     {
@@ -12,6 +13,8 @@ export const marketingExport: ExportReport[] = [
                 fields: [
                     { slug: 'id_action', label: 'ID do Atendimento' },
                     { slug: 'cliente', label: 'Nome do Cliente' },
+                    { slug: 'telefone', label: 'Telefone' },
+                    { slug: 'outros_telefones', label: 'Outros telefones' },
                     { slug: 'atendente', label: 'Atendente' },
                     { slug: 'uf', label: 'UF' },
                     { slug: 'data_entrada', label: 'Data de Entrada' },

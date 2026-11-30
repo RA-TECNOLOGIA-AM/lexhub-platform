@@ -11,3 +11,13 @@ describe('Marketing (banco NG): relatórios', () => {
         expect(facebook).toEqual(marketingExport[1])
     })
 })
+
+describe('Telefone do cliente no relatório de Leads', () => {
+    it('logo depois do nome, nos dois Marketing (banco NG herda do LexPre)', () => {
+        for (const leads of [marketingExport[0], marketingNgExport[0]]) {
+            const slugs = allSlugs(leads.groups)
+            const i = slugs.indexOf('cliente')
+            expect(slugs.slice(i + 1, i + 3)).toEqual(['telefone', 'outros_telefones'])
+        }
+    })
+})

@@ -416,3 +416,52 @@ def test_rj_espera_a_conta_da_la_terminar_de_carregar(client, signer, repo, sour
     r = client.get(url("RJ") + "?from=2026-11-01&to=2026-11-11", headers=auth(signer))
     assert r.status_code == 200, r.text
     assert r.json()["stats"]["marketing_lexpre_ng_facebook_valor_gasto"] == 0
+
+
+def test_relatorio_de_leads_do_lexpre_traz_o_telefone(client, signer, repo, sources):
+    _pronto(repo, sources)
+    repo.exporters.add(USER_ID)
+    sources.data["comercial_lexpre_NG"] = [
+        {"ESCRITORIO_ID": 1, "ID_ACTION": 1, "DATA_ENTRADA": date(2026, 11, 3), "CLIENTE": "Ana"},
+        {"ESCRITORIO_ID": 1, "ID_ACTION": 2, "DATA_ENTRADA": date(2026, 11, 4), "CLIENTE": "Bia"},
+    ]
+    sources.data["contatos_cliente_lexpre"] = [
+        {"ATENDIMENTO": 1, "TELEFONE": "92991110000", "OUTROS_TELEFONES": "92991112222 / 92991113333"},
+    ]
+    r = client.get(
+        url("NG", "/export") + "?from=2026-11-01&to=2026-11-11&campos=id_action&campos=telefone&campos=outros_telefones",
+        headers=auth(signer),
+    )
+    assert r.status_code == 200, r.text
+    assert sorted(_csv(r)) == sorted(
+        [
+            ["ID do Atendimento", "Telefone", "Outros telefones"],
+            ["1", "92991110000", "92991112222 / 92991113333"],
+            ["2", "", ""],
+        ]
+    )
+
+
+def test_relatorio_de_leads_do_banco_ng_traz_o_telefone(client, signer, repo, sources):
+    repo.grant(USER_ID, "NG", "marketing", "all")
+    repo.exporters.add(USER_ID)
+    repo.unit_refs[(repo.units[("lexgroup", "NG")], "ng")] = "NG"
+    sources.data["actions_NG_2"] = [
+        {"ID_ACTION": 7, "ENTRADA": date(2026, 10, 2), "CLIENTE": "Caio"},
+        {"ID_ACTION": 8, "ENTRADA": date(2026, 10, 3), "CLIENTE": "Duda"},
+    ]
+    sources.data["contatos_cliente_NG"] = [
+        {"ID_ACTION": 7, "TELEFONE": "92981110000", "OUTROS_TELEFONES": None},
+        {"ID_ACTION": 8, "TELEFONE": "92982220000", "OUTROS_TELEFONES": "92982223333"},
+    ]
+    r = client.get(
+        "/orgs/lexgroup/units/NG/dashboards/marketing/export?from=2026-10-01&to=2026-10-31"
+        "&campos=base&campos=id_action&campos=telefone&campos=outros_telefones",
+        headers=auth(signer),
+    )
+    assert r.status_code == 200, r.text
+    assert _csv(r) == [
+        ["Base", "ID do Atendimento", "Telefone", "Outros telefones"],
+        ["Banco NG", "7", "92981110000", ""],
+        ["Banco NG", "8", "92982220000", "92982223333"],
+    ]
