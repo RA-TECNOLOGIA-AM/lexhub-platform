@@ -105,7 +105,12 @@ describe('regraAplicada', () => {
         expect(regraAplicada({ origem: 'sem_regra', vigente_desde: null, comissiona: false, resumo })).toBe(
             `Regra aplicada: nenhuma. ${resumo}`,
         )
-        const marcada = regraAplicada({ origem: 'lexpre', vigente_desde: '2026-12-01', comissiona: false, resumo: 'X.' })
+        const marcada = regraAplicada({
+            origem: 'lexpre',
+            vigente_desde: '2026-12-01',
+            comissiona: false,
+            resumo: 'X.',
+        })
         expect(marcada).toContain('"não comissiona": valores zerados')
         expect(regraAplicada(undefined)).toBeUndefined()
     })

@@ -223,8 +223,8 @@ export function ComissaoLexpreDoc() {
                     parametros={
                         <>
                             a escada do Fator Multiplicador (onde começa, o teto, o divisor e o FM abaixo do início), os
-                            estados da fatia PB e se há desconto por cancelamento tardio. O valor de cada rubrica (Comissão
-                            base) continua vindo do cadastro da rubrica no LexPre
+                            estados da fatia PB e se há desconto por cancelamento tardio. O valor de cada rubrica
+                            (Comissão base) continua vindo do cadastro da rubrica no LexPre
                         </>
                     }
                 />

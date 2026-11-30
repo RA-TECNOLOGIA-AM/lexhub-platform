@@ -33,17 +33,17 @@ export function RegraComissaoLexpre({ parametros, tipo }: { parametros: ReactNod
                 </DocFeature>
                 <DocFeature title="Quando uma mudança aparece" tone="info" icon="refresh" framed>
                     <p>
-                        Em até uns <strong>5 minutos</strong>, sem deploy: o LexHub relê a configuração junto com os dados
-                        do LexPre. Mudar a regra do mês atual muda o mês inteiro; para valer só a partir do mês seguinte,
-                        cadastre uma regra nova com início no dia 1 desse mês. Meses passados não podem ser alterados no
-                        LexPre.
+                        Em até uns <strong>5 minutos</strong>, sem deploy: o LexHub relê a configuração junto com os
+                        dados do LexPre. Mudar a regra do mês atual muda o mês inteiro; para valer só a partir do mês
+                        seguinte, cadastre uma regra nova com início no dia 1 desse mês. Meses passados não podem ser
+                        alterados no LexPre.
                     </p>
                 </DocFeature>
                 <DocFeature title="Regra aplicada" tone="ok" icon="info" framed>
                     <p>
                         Para quem gera a comissão, o cabeçalho do dashboard e o PDF de <strong>Gerar comissão</strong>{' '}
-                        mostram a linha <em>"Regra aplicada"</em>: a regra da configuração do LexPre (desde quando vale e
-                        o resumo dos valores usados) ou o aviso de que não há regra cadastrada.
+                        mostram a linha <em>"Regra aplicada"</em>: a regra da configuração do LexPre (desde quando vale
+                        e o resumo dos valores usados) ou o aviso de que não há regra cadastrada.
                     </p>
                 </DocFeature>
             </DocGrid>

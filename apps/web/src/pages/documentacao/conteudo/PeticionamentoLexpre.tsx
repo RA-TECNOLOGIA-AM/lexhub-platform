@@ -454,10 +454,9 @@ export function PeticionamentoLexpreDoc() {
                 <DocCallout icon="dollar" title="Mesma fórmula por faixas do dashboard legado">
                     <p>
                         A comissão incide apenas sobre as <strong>confecções manuais</strong> (peticionamento automático
-                        não gera comissão), separando as ações ESPECÍFICA (e a área Administrativo) das demais
-                        (chamadas de Massa). O valor unitário de cada faixa depende da{' '}
-                        <strong>taxa de resolução geral</strong> do funcionário — não é filtrado pela matéria
-                        selecionada na página.
+                        não gera comissão), separando as ações ESPECÍFICA (e a área Administrativo) das demais (chamadas
+                        de Massa). O valor unitário de cada faixa depende da <strong>taxa de resolução geral</strong> do
+                        funcionário — não é filtrado pela matéria selecionada na página.
                     </p>
                 </DocCallout>
                 <DocFeature title="Passo 1 — Taxa de resolução do funcionário" tone="accent" badge="Geral">
@@ -560,27 +559,34 @@ export function PeticionamentoLexpreDoc() {
                     tipo="faixas_resolucao"
                     parametros={
                         <>
-                            as faixas de Massa e de ESPECÍFICA e a lista de rubricas que contam como ESPECÍFICA (no LAAM,
-                            por exemplo, ESPECIFICA, ESPECIFICA ADM e JUROS_ABUSIVOS)
+                            as faixas de Massa e de ESPECÍFICA e a lista de rubricas que contam como ESPECÍFICA (no
+                            LAAM, por exemplo, ESPECIFICA, ESPECIFICA ADM e JUROS_ABUSIVOS)
                         </>
                     }
                 />
                 <DocGrid cols={2}>
                     <DocChange status="30/11/2026" tone="ok" area="Quem recebe" title="Setores de passagem" framed>
                         <p>
-                            Depois do Peticionamento a demanda pode passar por setores que não comissionam antes de chegar
-                            ao Protocolo — a <strong>Correção</strong> (LAAM) e o <strong>High Ticket</strong> (causas acima
-                            de R$ 50 mil). Antes, essas peças não contavam para ninguém; agora contam para quem as fez no
-                            Peticionamento. Quais setores comissionam vem da configuração do LexPre. Uma demanda parada num
-                            desses setores não é peticionada nem represada até seguir adiante.
+                            Depois do Peticionamento a demanda pode passar por setores que não comissionam antes de
+                            chegar ao Protocolo — a <strong>Correção</strong> (LAAM) e o <strong>High Ticket</strong>{' '}
+                            (causas acima de R$ 50 mil). Antes, essas peças não contavam para ninguém; agora contam para
+                            quem as fez no Peticionamento. Quais setores comissionam vem da configuração do LexPre. Uma
+                            demanda parada num desses setores não é peticionada nem represada até seguir adiante.
                         </p>
                     </DocChange>
-                    <DocChange status="30/11/2026" tone="ok" area="Massa × ESPECÍFICA" title="Quem conta como ESPECÍFICA" framed>
+                    <DocChange
+                        status="30/11/2026"
+                        tone="ok"
+                        area="Massa × ESPECÍFICA"
+                        title="Quem conta como ESPECÍFICA"
+                        framed
+                    >
                         <p>
-                            Conta como ESPECÍFICA: demanda da área de atuação <strong>ADMINISTRATIVO</strong> (o pessoal do
-                            Direito Administrativo, em todo escritório), rubrica da lista configurada no LexPre, ou rubrica
-                            cujo nome começa com ESPECÍFICA (reserva para uma rubrica nova que ainda não entrou na lista).
-                            Antes o critério olhava a operação de id 2, que no LexPre é a NGPB, e não a área Administrativo.
+                            Conta como ESPECÍFICA: demanda da área de atuação <strong>ADMINISTRATIVO</strong> (o pessoal
+                            do Direito Administrativo, em todo escritório), rubrica da lista configurada no LexPre, ou
+                            rubrica cujo nome começa com ESPECÍFICA (reserva para uma rubrica nova que ainda não entrou
+                            na lista). Antes o critério olhava a operação de id 2, que no LexPre é a NGPB, e não a área
+                            Administrativo.
                         </p>
                     </DocChange>
                 </DocGrid>

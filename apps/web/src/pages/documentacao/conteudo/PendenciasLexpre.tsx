@@ -405,12 +405,20 @@ export function PendenciasLexpreDoc() {
                 </DocGrid>
                 <RegraComissaoLexpre
                     tipo="faixas_pendencia"
-                    parametros={<>as faixas — valor por resolvida, taxa de resolução mínima e taxa de cancelamento máxima</>}
+                    parametros={
+                        <>as faixas — valor por resolvida, taxa de resolução mínima e taxa de cancelamento máxima</>
+                    }
                 />
-                <DocChange status="30/11/2026" tone="info" area="Faixa cheia" title="Cancelamento exatamente no limite" framed>
+                <DocChange
+                    status="30/11/2026"
+                    tone="info"
+                    area="Faixa cheia"
+                    title="Cancelamento exatamente no limite"
+                    framed
+                >
                     <p>
-                        A faixa cheia exige taxa de cancelamento <strong>menor</strong> que o limite cadastrado (hoje 5%).
-                        Quem fica com exatamente 5% de cancelamento recebe a faixa base (R$ 1,00), como sempre foi.
+                        A faixa cheia exige taxa de cancelamento <strong>menor</strong> que o limite cadastrado (hoje
+                        5%). Quem fica com exatamente 5% de cancelamento recebe a faixa base (R$ 1,00), como sempre foi.
                     </p>
                 </DocChange>
             </DocSection>
