@@ -10,6 +10,7 @@ Novo na V2: `opcoes_filtro` (antes dos filtros).
 from datetime import date
 from typing import Any
 
+from app.analyses.common.comissao_regra import TIPO_ORG_DOC, info_regra, regra_do_escritorio
 from app.analyses.NG.org_doc_lexpre import (
     SETOR_ORG_DOC_IDS as SETOR_ORG_DOC_IDS_LEXPRE,
 )
@@ -39,6 +40,7 @@ from app.analyses.NG.org_doc_lexpre import (
 )
 from app.analyses.NG.org_doc_lexpre import (
     _normalizar_materia,
+    descrever_regra,
     filter_org_doc_lexpre_por_area_atuacao,
     filter_org_doc_lexpre_por_escritorio,
     filter_org_doc_lexpre_por_funcionarios,
@@ -169,7 +171,12 @@ from app.dashboards.org_documentos_lexpre_legado import (
 from app.dashboards.reajuizamento_lexpre import QUERY_REAJUIZAMENTO, acrescentar_reajuizamento
 from app.dashboards.rubricas_reunidas import componentes_por_demanda, rubricas_reunidas
 
-QUERIES = ("log_setor_demanda_lexpre_NG", "demanda_rubrica_reunida_lexpre_NG", QUERY_REAJUIZAMENTO)
+QUERIES = (
+    "log_setor_demanda_lexpre_NG",
+    "demanda_rubrica_reunida_lexpre_NG",
+    QUERY_REAJUIZAMENTO,
+    "comissao_regra_lexpre",  # V2: regra de comissão do LexPre (public.comissao_regra)
+)
 
 
 def opcoes_filtro(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -230,6 +237,11 @@ async def build(ctx: DashboardContext) -> dict:
         saidas_periodo, entradas_por_demanda
     )
 
+    # V2 (30/11/2026): regra de comissão do LexPre (public.comissao_regra) do escritório, no mês
+    # final do período. Sem regra cadastrada, os valores de sempre.
+    regra_comissao = regra_do_escritorio(
+        await ctx.source.fetch("comissao_regra_lexpre"), TIPO_ORG_DOC, escritorio_id, fim
+    )
     response = OrgDocLexpreNGResponse(
         stats=OrgDocLexpreNGStats(
             resolvidos_total=OrgDocLexpreStat(
@@ -361,7 +373,9 @@ async def build(ctx: DashboardContext) -> dict:
             OrgDocLexpreComissionamentoRow(**x)
             for x in _restringir_por_funcionarios_selecionados(
                 get_comissionamento_por_funcionario_org_doc_lexpre(
-                    saidas_protocoladas_periodo, entradas_por_demanda
+                    saidas_protocoladas_periodo,
+                    entradas_por_demanda,
+                    regra_comissao,
                 ),
                 funcionario,
                 key="funcionario",
@@ -404,6 +418,8 @@ async def build(ctx: DashboardContext) -> dict:
     return {
         **corpo,
         "opcoes_filtro": opcoes,
+        # V2 (30/11/2026): a regra de comissão aplicada (linha "Regra aplicada" na tela e no PDF).
+        "regra_comissao": info_regra(regra_comissao, descrever_regra(regra_comissao)),
         "rubricas_reunidas": reunidas,
         "fonte_indicadores": fonte_indicadores,
     }

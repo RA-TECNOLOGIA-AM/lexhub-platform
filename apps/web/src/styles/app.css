@@ -3624,6 +3624,19 @@ button.barlist-hit[aria-pressed='true'] .barlist-name {
     font-size: var(--fs-md);
     color: var(--text-muted);
 }
+.dhead-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 6px 0 0;
+    padding-left: 52px;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+.dhead-note svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
 .dhead-side {
     display: flex;
     flex-direction: column;
@@ -3723,7 +3736,8 @@ button.barlist-hit[aria-pressed='true'] .barlist-name {
     .dhead-actions {
         justify-content: flex-start;
     }
-    .dhead-desc {
+    .dhead-desc,
+    .dhead-note {
         padding-left: 0;
     }
 }

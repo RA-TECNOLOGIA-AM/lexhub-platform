@@ -17,6 +17,7 @@ import {
     type DocChip,
     type TocItem,
 } from '../components/DocParts.tsx'
+import { RegraComissaoLexpre } from '../components/RegraComissaoLexpre.tsx'
 
 // Guia da Comissão Comercial (LexPre). Texto da v1: LexHub/src/pages/documentacao/Comissao_Comercial_Lexpre.tsx.
 
@@ -217,6 +218,16 @@ export function ComissaoLexpreDoc() {
                         caveat="Desconto de cancelamento tardio: demandas comissionadas num período anterior e canceladas dentro deste período têm o valor cheio já pago descontado aqui (via public.audit_log), sem novo FM sobre o desconto. Sem um período (from/to) selecionado, o desconto não é calculado (fica em R$ 0) e o valor exibido é igual ao bruto."
                     />
                 </DocGrid>
+                <RegraComissaoLexpre
+                    tipo="pool_fm"
+                    parametros={
+                        <>
+                            a escada do Fator Multiplicador (onde começa, o teto, o divisor e o FM abaixo do início), os
+                            estados da fatia PB e se há desconto por cancelamento tardio. O valor de cada rubrica
+                            (Comissão base) continua vindo do cadastro da rubrica no LexPre
+                        </>
+                    }
+                />
             </DocSection>
 
             <DocSection

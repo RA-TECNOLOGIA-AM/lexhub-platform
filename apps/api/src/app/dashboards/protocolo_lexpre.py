@@ -17,6 +17,7 @@ A casca cuida de `meta`, acesso, comissão (todos x só a própria) e dos campos
 
 from typing import Any
 
+from app.analyses.common.comissao_regra import TIPO_PROTOCOLO, info_regra, regra_do_escritorio
 from app.analyses.NG.protocolo_setor_lexpre import (
     SETOR_PROTOCOLO_IDS as SETOR_PROTOCOLO_IDS_LEXPRE,
 )
@@ -34,6 +35,7 @@ from app.analyses.NG.protocolo_setor_lexpre import (
 )
 from app.analyses.NG.protocolo_setor_lexpre import (
     _normalizar_materia,
+    descrever_regra,
     filter_protocolo_lexpre_por_area_atuacao,
     filter_protocolo_lexpre_por_escritorio,
     filter_protocolo_lexpre_por_funcionarios,
@@ -218,6 +220,11 @@ async def build(ctx: DashboardContext) -> dict:
         saidas_periodo, entradas_por_demanda
     )
 
+    # V2 (30/11/2026): regra de comissão do LexPre (public.comissao_regra) do escritório, no mês
+    # final do período. Sem regra cadastrada, os valores de sempre.
+    regra_comissao = regra_do_escritorio(
+        await ctx.source.fetch("comissao_regra_lexpre"), TIPO_PROTOCOLO, escritorio_id, fim
+    )
     response = ProtocoloLexpreNGResponse(
         stats=ProtocoloLexpreNGStats(
             protocolados_total=ProtocoloLexpreStat(
@@ -317,7 +324,9 @@ async def build(ctx: DashboardContext) -> dict:
             ProtocoloLexpreComissionamentoRow(**x)
             for x in _restringir_por_funcionarios_selecionados(
                 get_comissionamento_por_funcionario_protocolo_lexpre(
-                    saidas_periodo, entradas_por_demanda
+                    saidas_periodo,
+                    entradas_por_demanda,
+                    regra_comissao,
                 ),
                 funcionario,
                 key="funcionario",
@@ -338,7 +347,13 @@ async def build(ctx: DashboardContext) -> dict:
         corpo,
         {"protocolados_de_reajuizamento": "protocolados_total", "represados_de_reajuizamento": "represados"},
     )
-    return {**corpo, "opcoes_filtro": opcoes, "fonte_indicadores": fonte_indicadores}
+    return {
+        **corpo,
+        "opcoes_filtro": opcoes,
+        "fonte_indicadores": fonte_indicadores,
+        # V2 (30/11/2026): a regra de comissão aplicada (linha "Regra aplicada" na tela e no PDF).
+        "regra_comissao": info_regra(regra_comissao, descrever_regra(regra_comissao)),
+    }
 
 
 async def export_rows(ctx: DashboardContext) -> list[dict]:
@@ -398,7 +413,7 @@ MODULE = DashboardModule(
     source_db="lexpre",
     source_label="LexPre",
     build=build,
-    queries=(QUERY, QUERY_REAJUIZAMENTO),
+    queries=(QUERY, QUERY_REAJUIZAMENTO, "comissao_regra_lexpre"),
     # Protocolo legado: NG e LARJ (RJ) no banco ng; LAAM (LA) no laadv.
     extra_queries=EXTRA_QUERIES,
     # Mesmos parâmetros da v1 (GET /protocolo-lexpre).

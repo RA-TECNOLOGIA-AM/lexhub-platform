@@ -62,6 +62,7 @@ from collections import defaultdict
 from datetime import date, datetime
 from decimal import Decimal
 
+from app.analyses.common import comissao_regra  # V2: regras de comissão do LexPre (public.comissao_regra)
 from app.analyses.common import textos  # V2: nomes e rótulos de texto num módulo só
 from app.analyses.common import conversao  # V2: conversões dos valores do banco num módulo só
 from app.analyses.common import periodo  # V2: período e variação vs período anterior num módulo só
@@ -985,14 +986,40 @@ def get_protocolados_por_funcionario(
 # milhões — mesma fórmula de org_doc.py (banco `ng`), com o ajuste de 04/09/2026 de
 # só contar demandas de fato protocoladas, tanto na quantidade quanto no valor de
 # causa (ver `get_protocolados_por_funcionario` / `get_valor_causa_protocolado_por_funcionario`).
-_COMISSAO_POR_RESOLVIDO_MILHAO = Decimal("0.60")
-_MILHAO = Decimal("1000000")
+#
+# Desde 30/11/2026 a taxa e o divisor vêm só da regra do LexPre (public.comissao_regra, tipo
+# valor_causa). Os valores fixos de antes ficam guardados aqui, comentados, para uso futuro:
+# _COMISSAO_POR_RESOLVIDO_MILHAO = Decimal("0.60")
+# _MILHAO = Decimal("1000000")
+
+
+def descrever_regra(regra: Optional[Dict[str, Any]] = None) -> str:
+    """Resumo dos valores que a comissão usa com esta regra (linha "Regra aplicada")."""
+    if regra is None:
+        return comissao_regra.SEM_REGRA
+    taxa = comissao_regra.decimal(comissao_regra.parametro(regra, "taxa", 0), Decimal("0"))
+    divisor = comissao_regra.decimal(comissao_regra.parametro(regra, "divisor", 0), Decimal("0"))
+    return (
+        f"{comissao_regra.brl(taxa)} × protocoladas × (valor de causa protocolado ÷ "
+        f"{comissao_regra.numero(divisor)})."
+    )
 
 
 def get_comissionamento_por_funcionario(
     saidas_protocoladas_periodo: List[Dict[str, Any]],
     entradas_por_demanda: Dict[Any, List[Dict[str, Any]]],
+    regra: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, Any]]:
+    """
+    Comissão = taxa × qtd protocolada × (valor de causa protocolado ÷ divisor). Desde
+    30/11/2026 ``taxa`` e ``divisor`` vêm só da ``regra`` do setor (public.comissao_regra,
+    tipo valor_causa). Sem regra, ou com ``comissiona = false``, as quantidades ficam e
+    os valores zeram.
+    """
+    taxa = comissao_regra.decimal(comissao_regra.parametro(regra, "taxa", 0), Decimal("0"))
+    divisor = comissao_regra.decimal(comissao_regra.parametro(regra, "divisor", 0), Decimal("0"))
+    if divisor <= 0 or not comissao_regra.comissiona(regra):
+        taxa, divisor = Decimal("0"), Decimal("1")
     por_qtd = {
         r["name"]: int(r["value"])
         for r in get_protocolados_por_funcionario(saidas_protocoladas_periodo, entradas_por_demanda)
@@ -1007,7 +1034,7 @@ def get_comissionamento_por_funcionario(
     for nome in nomes:
         qtd = por_qtd.get(nome, 0)
         valor_causa = por_valor.get(nome, 0.0)
-        comissao = _COMISSAO_POR_RESOLVIDO_MILHAO * Decimal(qtd) * (Decimal(str(valor_causa)) / _MILHAO)
+        comissao = taxa * Decimal(qtd) * (Decimal(str(valor_causa)) / divisor)
         linhas.append({
             "funcionario": nome,
             "qtd_protocolados": qtd,

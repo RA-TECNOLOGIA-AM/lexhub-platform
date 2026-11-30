@@ -1,6 +1,8 @@
 // Formato das respostas. Os nomes seguem a v1 (ProtocoloLexpreNGResponse /
 // PendenciaLexpreNGResponse) para a conferência v2 x v1 ser campo a campo.
 
+import type { RegraComissao } from '../lib/commissionReport.ts'
+
 export type User = {
     name: string
     initials: string
@@ -263,6 +265,8 @@ export type ProtocoloResponse = {
     pendencias_mais_antigas: { processo: string; etapa: string; responsavel: string; dias_parado: number }[] | null
     // KPIs do período: LexPre; legado; ou misto (LexPre + legado no mesmo período).
     fonte_indicadores?: 'lexpre' | 'legado' | 'misto'
+    // V2: a regra de comissão aplicada (configuração do LexPre ou valores padrão), linha "Regra aplicada".
+    regra_comissao?: RegraComissao
     opcoes_filtro: {
         materias: string[]
         funcionarios: string[]
@@ -308,6 +312,8 @@ export type PendenciasResponse = {
         qtd_x_valor: number
         comissao: number
     }[]
+    // V2: a regra de comissão aplicada (configuração do LexPre ou valores padrão), linha "Regra aplicada".
+    regra_comissao?: RegraComissao
     opcoes_filtro?: {
         funcionarios?: string[]
         ufs?: string[]

@@ -17,6 +17,7 @@ import {
     MetricCard,
     type TocItem,
 } from '../components/DocParts.tsx'
+import { RegraComissaoLexpre } from '../components/RegraComissaoLexpre.tsx'
 
 // Guia de Peticionamento (LexPre). Texto da v1: LexHub/src/pages/documentacao/Peticionamento_Lexpre_NG.tsx.
 
@@ -129,7 +130,9 @@ export function PeticionamentoLexpreDoc() {
                     <DocFeature title="Peticionado" tone="ok" icon="check-circle" badge="Destino Protocolo" framed>
                         <p>
                             Só conta como <strong>"peticionado"</strong> a saída do setor cujo destino é o{' '}
-                            <strong>Protocolo</strong>.
+                            <strong>Protocolo</strong>. Setores que <strong>não comissionam</strong> no caminho (ex.:
+                            Correção e High Ticket) são pulados: Peticionamento → Correção → Protocolo conta como
+                            peticionado para quem fez a peça.
                         </p>
                     </DocFeature>
                     <DocFeature title="Devolvida" tone="warn" icon="undo" badge="Pendências / Org Doc" framed>
@@ -451,10 +454,9 @@ export function PeticionamentoLexpreDoc() {
                 <DocCallout icon="dollar" title="Mesma fórmula por faixas do dashboard legado">
                     <p>
                         A comissão incide apenas sobre as <strong>confecções manuais</strong> (peticionamento automático
-                        não gera comissão), separando matérias ESPECÍFICA (e a operação Administrativo) das demais
-                        (chamadas de Massa). O valor unitário de cada faixa depende da{' '}
-                        <strong>taxa de resolução geral</strong> do funcionário — não é filtrado pela matéria
-                        selecionada na página.
+                        não gera comissão), separando as ações ESPECÍFICA (e a área Administrativo) das demais (chamadas
+                        de Massa). O valor unitário de cada faixa depende da <strong>taxa de resolução geral</strong> do
+                        funcionário — não é filtrado pela matéria selecionada na página.
                     </p>
                 </DocCallout>
                 <DocFeature title="Passo 1 — Taxa de resolução do funcionário" tone="accent" badge="Geral">
@@ -479,14 +481,16 @@ export function PeticionamentoLexpreDoc() {
                 </DocFeature>
                 <DocGrid cols={2}>
                     <DocFeature title="Passo 2A — Ações de Massa" tone="info" icon="layers" badge="Massa" framed>
-                        <p>Qualquer matéria exceto ESPECÍFICA/Administrativo.</p>
+                        <p>Qualquer ação que não entre como ESPECÍFICA (Passo 2B).</p>
                         <DocTable head={['Taxa de resolução', 'Valor por ação manual']} rows={MASSA_TIERS} />
                     </DocFeature>
                     <DocFeature title="Passo 2B — Ações ESPECÍFICA" tone="violet" icon="star" badge="ESPECÍFICA" framed>
                         <p>
-                            Rubrica (normalizada) <Code>ESPECÍFICA</Code>, ou rubrica da operação{' '}
-                            <Code>Administrativo</Code> (ex.: progressões e gratificações de servidor público) — tabela
-                            própria, com valores maiores.
+                            Demanda da área de atuação <Code>ADMINISTRATIVO</Code> (ex.: progressões e gratificações de
+                            servidor público), em qualquer escritório, ou rubrica da lista de rubricas específicas
+                            configurada no LexPre (Configurações → Comissionamento; ex.: <Code>ESPECÍFICA</Code> e, no
+                            LAAM, <Code>JUROS_ABUSIVOS</Code>) — vale a configuração do mês em que a ação protocolou.
+                            Tabela própria, com valores maiores.
                         </p>
                         <DocTable head={['Taxa de resolução', 'Valor por ação manual']} rows={ESPECIFICA_TIERS} />
                     </DocFeature>
@@ -551,6 +555,41 @@ export function PeticionamentoLexpreDoc() {
                         </li>
                     </ul>
                 </DocFeature>
+                <RegraComissaoLexpre
+                    tipo="faixas_resolucao"
+                    parametros={
+                        <>
+                            as faixas de Massa e de ESPECÍFICA e a lista de rubricas que contam como ESPECÍFICA (no
+                            LAAM, por exemplo, ESPECIFICA, ESPECIFICA ADM e JUROS_ABUSIVOS)
+                        </>
+                    }
+                />
+                <DocGrid cols={2}>
+                    <DocChange status="30/11/2026" tone="ok" area="Quem recebe" title="Setores de passagem" framed>
+                        <p>
+                            Depois do Peticionamento a demanda pode passar por setores que não comissionam antes de
+                            chegar ao Protocolo — a <strong>Correção</strong> (LAAM) e o <strong>High Ticket</strong>{' '}
+                            (causas acima de R$ 50 mil). Antes, essas peças não contavam para ninguém; agora contam para
+                            quem as fez no Peticionamento. Quais setores comissionam vem da configuração do LexPre. Uma
+                            demanda parada num desses setores não é peticionada nem represada até seguir adiante.
+                        </p>
+                    </DocChange>
+                    <DocChange
+                        status="30/11/2026"
+                        tone="ok"
+                        area="Massa × ESPECÍFICA"
+                        title="Quem conta como ESPECÍFICA"
+                        framed
+                    >
+                        <p>
+                            Conta como ESPECÍFICA: demanda da área de atuação <strong>ADMINISTRATIVO</strong> (o pessoal
+                            do Direito Administrativo, em todo escritório), rubrica da lista configurada no LexPre, ou
+                            rubrica cujo nome começa com ESPECÍFICA (reserva para uma rubrica nova que ainda não entrou
+                            na lista). Antes o critério olhava a operação de id 2, que no LexPre é a NGPB, e não a área
+                            Administrativo.
+                        </p>
+                    </DocChange>
+                </DocGrid>
             </DocSection>
 
             <DocSection
