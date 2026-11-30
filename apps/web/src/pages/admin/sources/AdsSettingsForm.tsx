@@ -1,10 +1,11 @@
 import { Fragment, useMemo, useState } from 'react'
-import type { AdsCampaignOption, AdsConversionOption, AdsSettings } from '../../../types/index.ts'
+import type { AdsCampaignOption, AdsCampaignUnit, AdsConversionOption, AdsSettings } from '../../../types/index.ts'
 import {
     BACKFILL_OPTIONS,
     BASE_METRICS,
     BREAKDOWN_OPTIONS,
     METRIC_GROUPS,
+    campaignUnitOf,
     count,
     isActive,
     money,
@@ -20,6 +21,9 @@ type AdsSettingsFormProps = {
     conversions: AdsConversionOption[]
     currency: string
     disabled?: boolean
+    // Separar por campanha: as unidades da organização e a dona da conta. Sem `units`, a seção não aparece.
+    units?: { code: string; name: string }[]
+    ownerUnit?: string
 }
 
 // Acima disso a lista de campanhas ganha a busca.
@@ -34,6 +38,8 @@ export function AdsSettingsForm({
     conversions,
     currency,
     disabled = false,
+    units,
+    ownerUnit,
 }: AdsSettingsFormProps) {
     const set = (patch: Partial<AdsSettings>) => onChange({ ...settings, ...patch })
     const [search, setSearch] = useState('')
@@ -227,6 +233,17 @@ export function AdsSettingsForm({
                 </div>
             </fieldset>
 
+            {units && (
+                <CampaignUnitsSection
+                    rules={settings.campaignUnits}
+                    onChange={(campaignUnits) => set({ campaignUnits })}
+                    campaigns={campaigns}
+                    units={units.filter((u) => u.code !== ownerUnit)}
+                    ownerUnit={ownerUnit}
+                    disabled={disabled}
+                />
+            )}
+
             <fieldset className="ads-section" disabled={disabled}>
                 <legend>Campanhas, conjuntos e anúncios</legend>
                 <p className="muted small">
@@ -249,5 +266,94 @@ export function AdsSettingsForm({
                 </label>
             </fieldset>
         </div>
+    )
+}
+
+type CampaignUnitsSectionProps = {
+    rules: AdsCampaignUnit[]
+    onChange: (rules: AdsCampaignUnit[]) => void
+    campaigns: AdsCampaignOption[]
+    units: { code: string; name: string }[] // sem a dona da conta
+    ownerUnit?: string
+    disabled: boolean
+}
+
+// Separar por campanha: a conta usada por mais de uma unidade (ex.: a da LA também anuncia para o RJ). Cada
+// regra manda as campanhas com aquele trecho no nome para outra unidade, que vê esses anúncios no Marketing
+// sem conectar a conta. Mostra quantas campanhas da conta cada regra pega hoje.
+function CampaignUnitsSection({ rules, onChange, campaigns, units, ownerUnit, disabled }: CampaignUnitsSectionProps) {
+    const update = (i: number, patch: Partial<AdsCampaignUnit>) =>
+        onChange(rules.map((r, j) => (j === i ? { ...r, ...patch } : r)))
+    const owner = ownerUnit ?? 'esta unidade'
+    const stays = campaigns.filter((c) => campaignUnitOf(c.name, rules) === null).length
+    return (
+        <fieldset className="ads-section" disabled={disabled}>
+            <legend>Separar por campanha</legend>
+            <p className="muted small">
+                Para uma conta que anuncia para mais de uma unidade. As campanhas com o trecho no nome (sem diferenciar
+                maiúsculas) vão para a unidade escolhida, que vê esses anúncios no Marketing sem conectar a conta; o
+                resto fica com {owner}. Vale a primeira regra que bater. Mudar não coleta de novo.
+            </p>
+            {rules.map((r, i) => {
+                // As campanhas que esta regra pega (as anteriores têm a vez antes).
+                const hits = campaigns.filter(
+                    (c) => campaignUnitOf(c.name, [r]) !== null && campaignUnitOf(c.name, rules.slice(0, i)) === null,
+                ).length
+                return (
+                    <div key={i} className="ads-campaign-tools">
+                        <input
+                            className="field connect-grow"
+                            type="text"
+                            placeholder="Trecho do nome, ex.: [RJ]"
+                            value={r.match}
+                            maxLength={60}
+                            onChange={(e) => update(i, { match: e.target.value })}
+                            aria-label={`Trecho do nome da campanha da regra ${i + 1}`}
+                        />
+                        <select
+                            className="field"
+                            value={r.unit}
+                            onChange={(e) => update(i, { unit: e.target.value })}
+                            aria-label={`Unidade da regra ${i + 1}`}
+                        >
+                            <option value="">Unidade…</option>
+                            {units.map((u) => (
+                                <option key={u.code} value={u.code}>
+                                    {u.name} ({u.code})
+                                </option>
+                            ))}
+                        </select>
+                        <span className="muted small">
+                            {r.match.trim()
+                                ? `${hits} campanha${hits === 1 ? '' : 's'} da conta hoje`
+                                : 'Preencha o trecho'}
+                        </span>
+                        <button
+                            className="btn btn-sm"
+                            type="button"
+                            onClick={() => onChange(rules.filter((_, j) => j !== i))}
+                            aria-label={`Remover a regra ${i + 1}`}
+                        >
+                            Remover
+                        </button>
+                    </div>
+                )
+            })}
+            <div className="ads-campaign-tools">
+                <button
+                    className="btn btn-sm"
+                    type="button"
+                    onClick={() => onChange([...rules, { match: '', unit: '' }])}
+                    disabled={rules.length >= 20}
+                >
+                    Adicionar regra
+                </button>
+                {rules.length > 0 && (
+                    <span className="muted small">
+                        {stays} campanha{stays === 1 ? '' : 's'} da conta fica{stays === 1 ? '' : 'm'} com {owner}
+                    </span>
+                )}
+            </div>
+        </fieldset>
     )
 }

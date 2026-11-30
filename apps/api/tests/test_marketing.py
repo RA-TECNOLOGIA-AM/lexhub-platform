@@ -288,9 +288,10 @@ def test_marketing_ng_sem_lexpre_ligado_fica_so_com_o_legado(client, signer, rep
 
 
 def _conta_meta(repo, sources, unit: str, key: str, linhas: list[dict]) -> None:
-    """Uma conta de anúncios conectada na unidade (app.unit_source_refs, key 'fb_...', ref '*')."""
+    """Uma conta de anúncios conectada na unidade (app.unit_source_refs, key 'fb_...', ref '*'). Cada linha vem
+    com a `unidade` que a vê (Separar por campanha); sem dizer, a dona da conta."""
     repo.unit_refs[(repo.units[("lexgroup", unit)], key)] = "*"
-    sources.by_db[key] = {"facebook_ads": linhas}
+    sources.by_db[key] = {"facebook_ads": [{"unidade": unit, **linha} for linha in linhas]}
 
 
 def test_ng_com_contas_da_meta_le_as_contas_e_nao_o_banco_ng(client, signer, repo, sources):
@@ -360,3 +361,58 @@ def test_conta_da_meta_carregando_o_historico_deixa_a_unidade_no_banco_ng(client
     r = client.get(url("NG") + "?from=2026-11-01&to=2026-11-11", headers=auth(signer))
     assert r.status_code == 200, r.text
     assert r.json()["stats"]["marketing_lexpre_ng_facebook_valor_gasto"] == 150.5  # o banco ng
+
+
+
+# --- Separar por campanha: a conta da LA também anuncia para o RJ ([RJ] no nome da campanha) ------------------
+
+
+def test_la_nao_ve_as_campanhas_que_a_regra_manda_para_o_rj(client, signer, repo, sources):
+    _pronto(repo, sources, unit="LA", escritorio="2", com_ng=False)
+    _conta_meta(
+        repo,
+        sources,
+        "LA",
+        "fb_la_ccc333",
+        [
+            anuncio(date(2026, 11, 4), 80.0, "[LA][DC] Tarifas"),
+            {"unidade": "RJ", **anuncio(date(2026, 11, 4), 45.0, "[LA][RJ][DC] Tarifas")},
+        ],
+    )
+    r = client.get(url("LA") + "?from=2026-11-01&to=2026-11-11", headers=auth(signer))
+    assert r.status_code == 200, r.text
+    assert r.json()["stats"]["marketing_lexpre_ng_facebook_valor_gasto"] == 80.0
+
+
+def test_rj_le_as_campanhas_dele_da_conta_da_la_sem_conectar(client, signer, repo, sources):
+    # O RJ não tem conta ligada: lê a da LA porque uma regra manda campanhas para ele.
+    _pronto(repo, sources, unit="RJ", escritorio="3", com_ng=False)
+    _pronto(repo, sources, unit="LA", escritorio="2", com_ng=False)
+    _conta_meta(
+        repo,
+        sources,
+        "LA",
+        "fb_la_ccc333",
+        [
+            anuncio(date(2026, 11, 4), 80.0, "[LA][DC] Tarifas"),
+            {"unidade": "RJ", **anuncio(date(2026, 11, 4), 45.0, "[LA][RJ][DC] Tarifas")},
+        ],
+    )
+    sources.routed["RJ"] = ["fb_la_ccc333"]
+    r = client.get(url("RJ") + "?from=2026-11-01&to=2026-11-11", headers=auth(signer))
+    assert r.status_code == 200, r.text
+    assert r.json()["dashboard"] == "marketing_lexpre_RJ"
+    assert r.json()["stats"]["marketing_lexpre_ng_facebook_valor_gasto"] == 45.0
+
+
+def test_rj_espera_a_conta_da_la_terminar_de_carregar(client, signer, repo, sources):
+    _pronto(repo, sources, unit="RJ", escritorio="3", com_ng=False)
+    _pronto(repo, sources, unit="LA", escritorio="2", com_ng=False)
+    _conta_meta(
+        repo, sources, "LA", "fb_la_ccc333", [{"unidade": "RJ", **anuncio(date(2026, 11, 4), 45.0, "[RJ]")}]
+    )
+    sources.routed["RJ"] = ["fb_la_ccc333"]
+    sources.loading.add("fb_la_ccc333")
+    r = client.get(url("RJ") + "?from=2026-11-01&to=2026-11-11", headers=auth(signer))
+    assert r.status_code == 200, r.text
+    assert r.json()["stats"]["marketing_lexpre_ng_facebook_valor_gasto"] == 0

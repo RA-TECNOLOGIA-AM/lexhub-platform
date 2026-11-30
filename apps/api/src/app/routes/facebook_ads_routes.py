@@ -46,6 +46,7 @@ from app.routes.source_connections import (
     _db_message,
     _managed,
     _wake_ads,
+    check_campaign_units,
     get_ads_checker,
     get_ads_sync,
     get_rate_limit,
@@ -255,7 +256,8 @@ async def save_settings(
     ads_sync: Annotated[Any, Depends(get_ads_sync)],
 ) -> dict[str, Any]:
     """Salva a personalização. Métricas, campanhas, detalhamentos ou histórico mudaram: a coleta refaz o
-    histórico (recollect=true). Só as conversões mudaram: "resultados" é refeito na hora, sem coletar."""
+    histórico (recollect=true). Só as conversões mudaram: "resultados" é refeito na hora, sem coletar.
+    Separar por campanha não coleta de novo: só muda que unidade vê cada campanha."""
     source = await _managed(repo, org_slug, key)
     if source.connector != "facebook_ads":
         raise HTTPException(
@@ -263,6 +265,7 @@ async def save_settings(
         )
     old = AdsSettings.from_config(source.config)
     wanted = body.settings.to_settings(old.collect_version)
+    await check_campaign_units(repo, org_slug, source.unit_id, wanted)
     recollect = old.needs_recollect(wanted)
     new = body.settings.to_settings(old.collect_version + (1 if recollect else 0))
     config = {**source.config, **new.to_config()}

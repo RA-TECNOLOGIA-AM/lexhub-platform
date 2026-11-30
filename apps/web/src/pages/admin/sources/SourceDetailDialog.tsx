@@ -23,6 +23,7 @@ import {
 type SourceDetailDialogProps = {
     org: string
     unit: string // código da unidade aberta na página
+    units?: { code: string; name: string }[] // as unidades da organização (Separar por campanha)
     source: string // chave da fonte ('ng', 'lexpre'...)
     name: string // nome já conhecido pela lista (o título aparece antes de carregar)
     // A hora da fonte no registro de leituras da API (a mesma da linha da lista); undefined = sem registro.
@@ -40,6 +41,7 @@ type SourceDetailDialogProps = {
 export function SourceDetailDialog({
     org,
     unit,
+    units,
     source,
     name,
     freshness,
@@ -72,7 +74,13 @@ export function SourceDetailDialog({
             ) : (
                 <>
                     {data.canManage && (
-                        <ManageSource org={org} detail={data} onChanged={changed} onDisconnected={onDisconnected} />
+                        <ManageSource
+                            org={org}
+                            detail={data}
+                            units={units}
+                            onChanged={changed}
+                            onDisconnected={onDisconnected}
+                        />
                     )}
                     {data.ads && (
                         <AdsSummaryPanel summary={data.ads} currency={String(data.config.currency ?? '') || 'BRL'} />

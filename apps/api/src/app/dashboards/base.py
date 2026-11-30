@@ -53,6 +53,8 @@ class DashboardContext:
     # As contas de anúncios da Meta ligadas à unidade (key da fonte -> busca; query `facebook_ads`), só nos
     # módulos com `meta_ads`. Vazio = a unidade ainda não conectou conta: o módulo segue no banco ng.
     ads_sources: dict[str, SourceFetcher] = field(default_factory=dict)
+    # O código da unidade da tela ('LA'): o Facebook Ads só traz as campanhas dela (Separar por campanha).
+    unit_code: str = ""
     # De que banco `source` lê: o do módulo ou, numa unidade sem ele, um dos alt_sources.
     source_db: str = ""
     # Exportação: as opções escolhidas na janela (ExportSpec.options), ex.: {"criterio": "saida"}.

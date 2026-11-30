@@ -86,6 +86,9 @@ select id::text, key, connector, config::text, secret_ciphertext, config_version
 # O que a coleta guardou (app.facebook_ads_daily), nas colunas de metrics_ads.facebook_ads (banco ng), para o
 # cálculo da v1 ler igual: id_conta sem o "act_", nome_conta = o nome da conta na Meta. `cadastros` sai das
 # ações (cadastro concluído), já que a coleta não tem coluna para ele; sem a ação no dia, null, como no ng.
+# `unidade`: o código da unidade que vê a linha. Separar por campanha (config.campaign_units, na ordem): a
+# primeira regra cujo trecho aparece no nome da campanha, sem diferenciar maiúsculas; sem regra, a unidade
+# dona da conta (app/dashboards/anuncios_meta.py filtra pela unidade da tela).
 _ADS_ROWS_SQL = """
 select f.day as "date",
        f.campaign_id, f.campaign_name as campaign,
@@ -97,9 +100,22 @@ select f.day as "date",
           from jsonb_array_elements(f.actions) a
          where a ->> 'action_type' = 'complete_registration') as cadastros,
        regexp_replace(f.account_id, '^act_', '') as id_conta,
-       coalesce(ds.config ->> 'account_name', ds.name) as nome_conta
+       coalesce(ds.config ->> 'account_name', ds.name) as nome_conta,
+       coalesce(
+           (select upper(r.rule ->> 'unit')
+              from jsonb_array_elements(
+                       case when jsonb_typeof(ds.config -> 'campaign_units') = 'array'
+                            then ds.config -> 'campaign_units' else '[]'::jsonb end
+                   ) with ordinality as r(rule, i)
+             where coalesce(r.rule ->> 'match', '') <> ''
+               and strpos(lower(coalesce(f.campaign_name, '')), lower(r.rule ->> 'match')) > 0
+             order by r.i
+             limit 1),
+           own.code
+       ) as unidade
   from app.facebook_ads_daily f
   join app.data_sources ds on ds.id = f.source_id
+  left join app.units own on own.id = ds.owner_unit_id
  where f.source_id = $1::uuid
  order by f.day, f.ad_id
 """

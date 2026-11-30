@@ -14,6 +14,8 @@ import {
     ctr,
     dateLabel,
     defaultConversions,
+    campaignUnitOf,
+    campaignUnitsProblem,
     describeSettings,
     needsRecollect,
     objectiveLabel,
@@ -35,6 +37,7 @@ describe('facebookAds', () => {
                 breakdowns: ['region', 'hora'],
                 backfill_days: 365,
                 creatives: false,
+                campaign_units: [{ match: '[RJ]', unit: 'RJ' }, { match: '', unit: 'LA' }, 'x'],
             }),
         ).toEqual({
             metrics: ['video'],
@@ -43,7 +46,34 @@ describe('facebookAds', () => {
             breakdowns: ['region'],
             backfillDays: 365,
             creatives: false,
+            campaignUnits: [{ match: '[RJ]', unit: 'RJ' }],
         })
+    })
+
+    it('Separar por campanha: a primeira regra que aparece no nome manda; sem regra, a dona da conta', () => {
+        const rules = [
+            { match: '[RJ]', unit: 'RJ' },
+            { match: '[LA]', unit: 'LA' },
+        ]
+        expect(campaignUnitOf('[LA][RJ][DC] Tarifas', rules)).toBe('RJ')
+        expect(campaignUnitOf('[la][dc] tarifas', rules)).toBe('LA')
+        expect(campaignUnitOf('[NG][DC] Tarifas', rules)).toBeNull()
+    })
+
+    it('Separar por campanha: trecho vazio, sem unidade, a própria unidade ou trecho repetido não salvam', () => {
+        expect(campaignUnitsProblem([{ match: '[RJ]', unit: 'RJ' }], 'LA')).toBeNull()
+        expect(campaignUnitsProblem([{ match: ' ', unit: 'RJ' }])).toMatch(/preencha/)
+        expect(campaignUnitsProblem([{ match: '[RJ]', unit: '' }])).toMatch(/escolha a unidade/)
+        expect(campaignUnitsProblem([{ match: '[LA]', unit: 'LA' }], 'LA')).toMatch(/própria conta/)
+        expect(
+            campaignUnitsProblem([
+                { match: '[RJ]', unit: 'RJ' },
+                { match: '[rj]', unit: 'NG' },
+            ]),
+        ).toMatch(/repetido/)
+        expect(settingsProblem({ ...DEFAULT_ADS_SETTINGS, campaignUnits: [{ match: '', unit: 'RJ' }] })).toMatch(
+            /preencha/,
+        )
     })
 
     it('conversões padrão: leads e conversas que a conta teve; senão a que mais aconteceu', () => {

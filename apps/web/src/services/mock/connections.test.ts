@@ -76,6 +76,7 @@ describe('Facebook Ads no mock (mesmas regras da API)', () => {
             breakdowns: [],
             backfillDays: 1095 as const,
             creatives: true,
+            campaignUnits: [],
         },
     }
 
@@ -144,6 +145,7 @@ describe('Facebook Ads no mock: várias contas', () => {
         breakdowns: [],
         backfillDays: 1095 as const,
         creatives: true,
+        campaignUnits: [],
     }
     const token = 'EAAB' + 'z'.repeat(40)
 

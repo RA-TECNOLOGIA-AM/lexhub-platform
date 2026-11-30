@@ -11,6 +11,7 @@ import { conversionLabel, describeSettings, intervalLabel, settingsFromConfig } 
 type ManageSourceProps = {
     org: string
     detail: SourceDetail
+    units?: { code: string; name: string }[] // as unidades da organização (Separar por campanha)
     onChanged: () => void // senha trocada, teste novo ou ligou/desligou: a lista e o detalhe buscam de novo
     onDisconnected: () => void
 }
@@ -20,7 +21,7 @@ type Mode = 'idle' | 'secret' | 'disconnect' | 'customize'
 // Módulo: o que a TI da LexGroup faz numa fonte com o segredo no banco (banco próprio, planilha ou conta do
 // Facebook Ads): ligar/desligar (pausa, em destaque), ver a configuração (sem senha, link nem token), testar de
 // novo, trocar a senha/o link/o token e desconectar (destrutivo, ação secundária com confirmação).
-export function ManageSource({ org, detail, onChanged, onDisconnected }: ManageSourceProps) {
+export function ManageSource({ org, detail, units, onChanged, onDisconnected }: ManageSourceProps) {
     const isSheet = detail.source.connector === 'sheets'
     // Facebook Ads: não é lida na hora; a coleta da API guarda as métricas no LexHub (o token é o segredo).
     const isAds = detail.source.connector === 'facebook_ads'
@@ -186,6 +187,8 @@ export function ManageSource({ org, detail, onChanged, onDisconnected }: ManageS
                 <AdsCustomize
                     org={org}
                     source={key}
+                    units={units}
+                    ownerUnit={detail.unit.code}
                     currency={String(c.currency ?? '') || 'BRL'}
                     onCancel={() => setMode('idle')}
                     onSaved={(recollect) => {
