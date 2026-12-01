@@ -59,7 +59,7 @@ describe('ChristmasParade', () => {
     it('música: o áudio fica na pastinha do Natal (sem player); botão liga/desliga só a música', () => {
         expect(MUSIC_SRC).toBe('/audio/natal/jingle-bell-rock.m4a')
         const on = renderToStaticMarkup(<MusicButton playing onToggle={() => {}} />)
-        expect(on).toMatch(/<button[^>]*class="xmas-music-btn"/)
+        expect(on).toMatch(/<button[^>]*class="iconbtn xmas-music-btn"/)
         expect(on).toContain('aria-label="Desligar a música"')
         expect(on).toContain('aria-pressed="true"')
         const off = renderToStaticMarkup(<MusicButton playing={false} onToggle={() => {}} />)

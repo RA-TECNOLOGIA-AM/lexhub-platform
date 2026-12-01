@@ -228,6 +228,8 @@ export function AppLayout() {
                     {env.dataSource === 'mock' && <span className="badge warn">Dados fictícios</span>}
                     {/* A página atual pode ocupar este espaço (ex.: Período do dashboard). */}
                     <div className="topbar-slot" ref={setTopbarEnd} />
+                    {/* Natal: desfile secreto (digitar "hohoho" fora de campos; "chega" para) + botão de som, à esquerda da busca. */}
+                    <ChristmasParade />
                     {/* Busca de dashboards só fora deles (hub, admin...): dentro de um dashboard sai da frente. */}
                     {!dashboardKey && <SearchBox org={org.slug} />}
                     <NotificationsBell
@@ -242,8 +244,6 @@ export function AppLayout() {
                     <ThemeToggle />
                     <SettingsButton />
                     <ProfileMenu user={user} />
-                    {/* Natal: desfile secreto (digitar "hohoho" fora de campos; "chega" para). */}
-                    <ChristmasParade />
                 </header>
 
                 <main className="content">

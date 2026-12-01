@@ -10,7 +10,7 @@ import { Icon } from '../ui/Icon.tsx'
 // - Boneco de neve logo depois do nome da página: <html data-xmas> liga um ::after no .topbar-start (CSS).
 // - Neve caindo na página toda (portal no <body>).
 // - Música de fundo (public/audio/natal), em loop; começa com o "hohoho" (a tecla libera o som no navegador).
-//   O botão redondo no canto liga/desliga só a música; "chega" desliga tudo.
+//   O botão de som na topbar (à esquerda da busca) liga/desliga só a música; "chega" desliga tudo.
 // Os desenhos são decorativos: aria-hidden e sem cliques (pointer-events: none).
 export function ChristmasParade() {
     const { resolved } = useAppearance()
@@ -66,13 +66,8 @@ export function ChristmasParade() {
     return (
         <>
             <ParadeArt />
-            {createPortal(
-                <>
-                    <SnowArt />
-                    <MusicButton playing={music} onToggle={() => setMusic((m) => !m)} />
-                </>,
-                document.body,
-            )}
+            <MusicButton playing={music} onToggle={() => setMusic((m) => !m)} />
+            {createPortal(<SnowArt />, document.body)}
         </>
     )
 }
@@ -170,19 +165,19 @@ export const SNOWMAN_SVG =
 
 export const MUSIC_SRC = '/audio/natal/jingle-bell-rock.m4a'
 
-// Botão redondo no canto: liga/desliga só a música (o desfile continua).
+// Botão de som na topbar, no mesmo formato dos outros (iconbtn): liga/desliga só a música (o desfile continua).
 export function MusicButton({ playing, onToggle }: { playing: boolean; onToggle: () => void }) {
     const label = playing ? 'Desligar a música' : 'Ligar a música'
     return (
         <button
             type="button"
-            className="xmas-music-btn"
+            className="iconbtn xmas-music-btn"
             aria-label={label}
             aria-pressed={playing}
             title={label}
             onClick={onToggle}
         >
-            <Icon name={playing ? 'volume' : 'volume-off'} size={20} />
+            <Icon name={playing ? 'volume' : 'volume-off'} />
         </button>
     )
 }
