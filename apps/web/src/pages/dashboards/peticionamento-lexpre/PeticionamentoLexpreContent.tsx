@@ -69,6 +69,11 @@ export function PeticionamentoLexpreContent({
     const operacao = peticionados + s.represados // resolvidos no período + fila do setor (a "Taxa de resolvidos")
     const fila = share(s.represados, operacao)
     const filaTone = tomDaFila(fila)
+    // "Taxa de protocolados": protocolados no período (manuais e automáticos, pela data de protocolo) × não
+    // protocolados agora (a fila do Peticionamento + o que já saiu e aguarda protocolo).
+    const naoProtocolados = s.represados + (data.aguardando_protocolo ?? 0)
+    const operacaoProtocolo = protocolados + naoProtocolados
+    const protocoloTone = tomDaFila(share(naoProtocolados, operacaoProtocolo))
     const topRepresado = topN(data.represados_por_materia, 1)[0]?.name ?? null
     // Modo de peticionamento: manual (base da comissão) x automático (sistema).
     const manual = s.peticionados_manualmente.total
@@ -284,7 +289,7 @@ export function PeticionamentoLexpreContent({
                 subtitle="Demandas devolvidas do Peticionamento — valores sempre totais, independentes do período selecionado."
             >
                 <DevolucaoResumo dev={dev} />
-                <div className="grid dev-grid">
+                <div className="grid dev-grid tres">
                     <div className="dev-cards">
                         <DevolucaoCard
                             label="Devolvido p/ Org Doc"
@@ -304,13 +309,32 @@ export function PeticionamentoLexpreContent({
                         subtitle="Peticionados no período × não peticionados agora"
                         action={<Pill tone={filaTone}>{fmt.dec1(share(peticionados, operacao))}% resolvidos</Pill>}
                         footer={
-                            <FootRow left="A taxa da comissão conta só as peticionadas que já foram protocoladas, por isso pode ficar um pouco abaixo." />
+                            <FootRow left="Mede a produção do setor. A comissão usa a Taxa de protocolados, ao lado." />
                         }
                     >
                         <DonutChart
                             slices={[
                                 { label: 'Resolvidos', value: peticionados, color: 'var(--ok-dot)' },
                                 { label: 'Não resolvidos', value: s.represados, color: 'var(--chart-1)' },
+                            ]}
+                        />
+                    </ChartCard>
+                    <ChartCard
+                        title="Taxa de protocolados"
+                        subtitle="Protocolados no período × não protocolados agora"
+                        action={
+                            <Pill tone={protocoloTone}>
+                                {fmt.dec1(share(protocolados, operacaoProtocolo))}% protocolados
+                            </Pill>
+                        }
+                        footer={
+                            <FootRow left="É a taxa da comissão. Não protocolados: na fila do Peticionamento, ou que chegaram ao Protocolo (mesmo que tenham voltado para outro setor) ou estão na Correção/High Ticket — retrato de agora, muda de um dia para o outro." />
+                        }
+                    >
+                        <DonutChart
+                            slices={[
+                                { label: 'Protocolados', value: protocolados, color: 'var(--ok-dot)' },
+                                { label: 'Não protocolados', value: naoProtocolados, color: 'var(--chart-1)' },
                             ]}
                         />
                     </ChartCard>

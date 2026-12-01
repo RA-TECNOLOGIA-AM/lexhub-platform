@@ -34,7 +34,7 @@ const TOC: TocItem[] = [
     { id: 'limitacoes', label: 'Diferenças para o legado' },
 ]
 
-// Faixas de comissão por taxa de resolução (Passo 2A e 2B).
+// Faixas de comissão por taxa de protocolados (Passo 2A e 2B).
 const MASSA_TIERS: [string, string][] = [
     ['≥ 98%', 'R$ 3,00'],
     ['≥ 85%', 'R$ 1,50'],
@@ -293,6 +293,14 @@ export function PeticionamentoLexpreDoc() {
                         interpret="Quanto maior a fatia de resolvidos, menor a fila do setor em relação ao que foi produzido no período."
                     />
                     <MetricCard
+                        name="Taxa de Protocolados"
+                        icon="pieChart"
+                        what="Gráfico de pizza com a proporção entre protocolados no período e não protocolados agora (novo em 01/12/2026)."
+                        counts="Protocolados = demandas do setor protocoladas no período, manuais e automáticas, pela data de protocolo (o card Protocolados). Não Protocolados = demandas no Peticionamento agora + as que já saíram e ainda não foram protocoladas: as que chegaram ao Protocolo (estejam lá ou tenham voltado de lá para qualquer outro setor) e as paradas na Correção ou no High Ticket. Não entram as canceladas, as devolvidas pelo Peticionamento sem chegar ao Protocolo nem as que foram do Peticionamento direto para o setor Cancelamento."
+                        calc="Protocolados ÷ (Protocolados + Não Protocolados), e o complemento para Não Protocolados."
+                        interpret="Mede o setor pelo que de fato foi protocolado, que é a base do pagamento. Com o filtro de funcionário, é a taxa que define a faixa da comissão da pessoa (Seção 08). Retrato do momento: muda de um dia para o outro."
+                    />
+                    <MetricCard
                         name="Valor Confeccionado"
                         icon="dollar"
                         what="Soma do valor de causa das demandas confeccionadas no período."
@@ -455,34 +463,51 @@ export function PeticionamentoLexpreDoc() {
                     <p>
                         A comissão incide apenas sobre as <strong>confecções manuais</strong> (peticionamento automático
                         não gera comissão), separando as ações ESPECÍFICA (e a área Administrativo) das demais (chamadas
-                        de Massa). O valor unitário de cada faixa depende da <strong>taxa de resolução geral</strong> do
-                        funcionário — não é filtrado pela matéria selecionada na página.
+                        de Massa). O valor unitário de cada faixa depende da <strong>taxa de protocolados geral</strong>{' '}
+                        do funcionário — não é filtrado pela matéria selecionada na página.
                     </p>
                 </DocCallout>
-                <DocFeature title="Passo 1 — Taxa de resolução do funcionário" tone="accent" badge="Geral">
+                <DocFeature title="Passo 1 — Taxa de protocolados do funcionário" tone="accent" badge="Geral">
                     <Formula>
-                        Taxa = Peticionadas no período já protocoladas ÷ (Peticionadas no período já protocoladas +
-                        Represados atuais) × 100
+                        Taxa = Protocolados no período ÷ (Protocolados no período + Não protocolados agora) × 100
                     </Formula>
                     <p>
-                        Essa taxa reflete a produtividade GERAL do funcionário (todas as matérias, manual + automático)
-                        — não muda quando a página está filtrada por uma matéria específica.
+                        <strong>Desde 01/12/2026</strong> a faixa de preço é escolhida pela{' '}
+                        <strong>taxa de protocolados</strong>, porque o pagamento é pelos processos protocolados e não
+                        pelos resolvidos no setor. É a mesma taxa do gráfico "Taxa de protocolados" (Seção 02) com o
+                        filtro na pessoa.
                     </p>
+                    <ul>
+                        <li>
+                            <strong>Protocolados no período:</strong> demandas da pessoa protocoladas no período,
+                            manuais e automáticas, pela <strong>data de protocolo</strong>.
+                        </li>
+                        <li>
+                            <strong>Não protocolados agora:</strong> a fila da pessoa no Peticionamento mais o que ela
+                            já entregou e ainda não foi protocolado — chegou ao Protocolo (mesmo que tenha voltado de lá
+                            para outro setor) ou está na Correção/High Ticket.
+                        </li>
+                    </ul>
                     <p>
-                        <strong>Numerador (desde 04/09/2026):</strong> das demandas que saíram do Peticionamento rumo ao
-                        Protocolo no período (pela <strong>data de saída</strong>), conta só as que de fato chegaram a
-                        ser protocoladas (status atual "Aguardando Despacho Inicial") — mesmo critério usado no Org
-                        Documentos. Uma demanda pode sair "peticionada" do setor e nunca chegar a ser protocolada
-                        (parada no Protocolo, cancelada depois etc.) — essa demanda não entra no numerador.{' '}
-                        <strong>Denominador:</strong> soma as demandas do funcionário que estão hoje represadas no
-                        setor. A taxa continua ancorada na data de saída; só a <em>quantidade paga</em> (Passo 3) usa a
-                        data de protocolo.
+                        Reflete a produtividade GERAL do funcionário (todas as matérias) — não muda quando a página está
+                        filtrada por uma matéria. Até 30/11/2026 a taxa usava as peticionadas no período (pela data de
+                        saída) já protocoladas sobre elas mais a fila do setor.
                     </p>
                 </DocFeature>
+                <DocCallout icon="alert" title="A comissão é um retrato do momento" tone="warn">
+                    <p>
+                        Os "não protocolados" são contados <strong>no momento em que os dados são extraídos</strong>: a
+                        fila e os processos que ainda aguardam protocolo mudam todos os dias. Por isso a taxa, a faixa
+                        de preço e o valor da comissão do mesmo período podem mudar de um dia para o outro — por
+                        exemplo, quando um processo parado no Protocolo é protocolado. O PDF de{' '}
+                        <strong>Gerar comissão</strong> traz a data e a hora desse retrato logo abaixo do período;
+                        guarde o PDF do dia do fechamento.
+                    </p>
+                </DocCallout>
                 <DocGrid cols={2}>
                     <DocFeature title="Passo 2A — Ações de Massa" tone="info" icon="layers" badge="Massa" framed>
                         <p>Qualquer ação que não entre como ESPECÍFICA (Passo 2B).</p>
-                        <DocTable head={['Taxa de resolução', 'Valor por ação manual']} rows={MASSA_TIERS} />
+                        <DocTable head={['Taxa de protocolados', 'Valor por ação manual']} rows={MASSA_TIERS} />
                     </DocFeature>
                     <DocFeature title="Passo 2B — Ações ESPECÍFICA" tone="violet" icon="star" badge="ESPECÍFICA" framed>
                         <p>
@@ -492,7 +517,7 @@ export function PeticionamentoLexpreDoc() {
                             LAAM, <Code>JUROS_ABUSIVOS</Code>) — vale a configuração do mês em que a ação protocolou.
                             Tabela própria, com valores maiores.
                         </p>
-                        <DocTable head={['Taxa de resolução', 'Valor por ação manual']} rows={ESPECIFICA_TIERS} />
+                        <DocTable head={['Taxa de protocolados', 'Valor por ação manual']} rows={ESPECIFICA_TIERS} />
                     </DocFeature>
                 </DocGrid>
                 <DocFeature title="Passo 3 — Comissão total do funcionário" tone="ok" badge="Soma das duas">
@@ -624,7 +649,7 @@ export function PeticionamentoLexpreDoc() {
                     <DocFeature title="Matéria" badge="Clique no Top 10" badgeTone="ok">
                         <p>
                             Filtra por rubrica (matéria jurídica), pelo seletor no topo ou clicando nos gráficos de Top
-                            10 por Matéria. <strong>Não afeta</strong> a taxa de resolução usada no comissionamento.
+                            10 por Matéria. <strong>Não afeta</strong> a taxa de protocolados usada no comissionamento.
                         </p>
                     </DocFeature>
                     <DocFeature title="Área de atuação" badge="public.area_atuacao" badgeTone="neutral">

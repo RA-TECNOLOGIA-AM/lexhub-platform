@@ -57,6 +57,10 @@ export type PeticionamentoLexpreResponse = {
     }[]
     // Novo na V2: os processos pagos no período, um por linha (tabela embaixo do PDF da comissão). A soma de
     // `valor` por funcionário dá a comissão dele. Mesmo recorte de quem vê: os demais, só os próprios.
+    // Novo na V2: já saíram do Peticionamento e não foram protocoladas (chegaram ao Protocolo, mesmo que tenham
+    // voltado para outro setor, ou estão na Correção/High Ticket), agora, sem período. Com `stats.represados`
+    // formam os "Não protocolados" do gráfico Taxa de protocolados.
+    aguardando_protocolo?: number
     comissionamento_acoes?: {
         funcionario: string
         id_demanda: number | null

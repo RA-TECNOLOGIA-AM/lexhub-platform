@@ -1,11 +1,28 @@
 import { COL_COMISSAO, COL_FUNCIONARIO, regraAplicada } from '../../../lib/commissionReport.ts'
 import { fmt } from '../../../lib/format.ts'
 import { dataClient } from '../../../services/client.ts'
+import type { Meta } from '../../../types/index.ts'
 import type { DashboardModule } from '../types.ts'
 import { PeticionamentoLexpreContent } from './PeticionamentoLexpreContent.tsx'
 import { peticionamentoExport } from './exportFields.ts'
 import { peticionamentoFilters } from './filters.ts'
 import type { PeticionamentoLexpreResponse } from './types.ts'
+
+// A taxa de protocolados usa a fila e os não protocolados do momento em que os dados vieram do LexPre: o relatório
+// é um retrato daquele momento (a mesma comissão pode mudar de um dia para o outro).
+function retrato(meta: Meta): string {
+    const quando = meta.synced_at
+        ? new Date(meta.synced_at).toLocaleString('pt-BR', {
+              timeZone: meta.timezone || 'America/Manaus',
+              dateStyle: 'short',
+              timeStyle: 'short',
+          })
+        : 'agora'
+    return (
+        `Retrato de ${quando}: a taxa de protocolados conta a fila e os processos ainda não protocolados daquele ` +
+        'momento, então pode mudar de um dia para o outro — e, com ela, a faixa e o valor da comissão.'
+    )
+}
 
 // '2026-11-23' -> '23/11/2026' (data das linhas de processos comissionados).
 const diaBr = (iso: string | null) => (iso ? iso.split('-').reverse().join('/') : '—')
@@ -21,7 +38,7 @@ export const peticionamentoLexpre: DashboardModule<PeticionamentoLexpreResponse>
     commission: (data) => ({
         columns: [
             COL_FUNCIONARIO,
-            { key: 'taxa_resolvidos', label: 'Taxa resolvidos', format: fmt.pct },
+            { key: 'taxa_resolvidos', label: 'Taxa protocolados', format: fmt.pct },
             { key: 'qtd_acoes_massa', label: 'Qtd Massa', format: fmt.int, sum: true },
             { key: 'valor_acoes_massa', label: 'R$/Massa', format: fmt.brl },
             { key: 'qtd_x_valor_massa', label: 'Total Massa', format: fmt.brl, sum: true },
@@ -33,6 +50,7 @@ export const peticionamentoLexpre: DashboardModule<PeticionamentoLexpreResponse>
         rows: data.comissionamento_por_funcionario ?? [],
         sortBy: 'valor_comissao',
         rule: regraAplicada(data.regra_comissao),
+        notes: [retrato(data.meta)],
         // Embaixo da tabela, na mesma folha: os processos pagos no período (a soma do Valor dá a comissão).
         details: {
             title: 'Processos comissionados no período',
