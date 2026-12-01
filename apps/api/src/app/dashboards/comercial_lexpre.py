@@ -658,11 +658,12 @@ def meta_inteligente_por_janela(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-# v1: dashboard_routes.py:17057 / 17075 (_CAMPOS_EXPORT_COMERCIAL_LEXPRE_NG e _LABELS_...), sem mudança:
-# as colunas da query comercial_lexpre_NG.
+# v1: dashboard_routes.py:17057 / 17075 (_CAMPOS_EXPORT_COMERCIAL_LEXPRE_NG e _LABELS_...): as colunas da
+# query comercial_lexpre_NG. Novo na V2 (01/12/2026): "telefone" (telefones do cliente).
 CAMPOS_EXPORT = {
     "id_action": "ID_ACTION",
     "cliente": "CLIENTE",
+    "telefone": "TELEFONE",
     "atendente": "ATENDENTE",
     "uf": "UF",
     "canal_aquisicao": "CANAL_AQUISICAO",
@@ -680,6 +681,7 @@ CAMPOS_EXPORT = {
 LABELS_EXPORT = {
     "id_action": "ID do Atendimento",
     "cliente": "Nome do Cliente",
+    "telefone": "Telefone do Cliente",
     "atendente": "Atendente",
     "uf": "UF",
     "canal_aquisicao": "Canal de Aquisição",

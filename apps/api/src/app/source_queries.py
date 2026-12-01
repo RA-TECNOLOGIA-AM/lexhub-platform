@@ -167,6 +167,11 @@ QUERIES: dict[str, dict] = {
             a.id AS "ID_ACTION",
             c.nome AS "CLIENTE",
             c.uf AS "UF",
+            (
+                SELECT string_agg(DISTINCT nullif(trim(cc.telefone), ''), ' / ')
+                FROM public.contato_customer cc
+                WHERE cc.customer_id = c.id
+            ) AS "TELEFONE",
             f.nome AS "ATENDENTE",
             a.status_id AS "STATUS_ID",
             s.descricao AS "STATUS",
@@ -228,6 +233,9 @@ QUERIES: dict[str, dict] = {
         """,
         # Sem filtro de escritório na query — traz todos os escritórios (NGAM/LAAM/LARJ).
         # O recorte NG (escritorio_id = 1) é aplicado no backend (dashboard_routes.py).
+        # TELEFONE (01/12/2026, para o relatório do Comercial): os telefones do cliente
+        # (public.contato_customer, até 4 por cliente hoje), sem repetir, separados por " / " —
+        # numa coluna só, para não multiplicar as linhas do atendimento.
         # VALOR_AM (rubricas.valor_rubrica) é o valor de comissão fixo por rubrica —
         # equivalente ao VALOR_AM do banco `ng`, adicionado em 04/09/2026. Consumido por
         # app.analyses.NG.comissao_lexpre.get_comissao_base. Nem toda rubrica tem valor
