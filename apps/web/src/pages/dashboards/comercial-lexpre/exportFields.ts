@@ -1,13 +1,15 @@
 import type { ExportGroup } from '../../../lib/exportFields.ts'
 
 // Espelha `_CAMPOS_EXPORT_COMERCIAL_LEXPRE_NG` (api_dashboards/src/app/dashboard_routes.py, v1): as colunas da
-// query comercial_lexpre_NG. Mudou no servidor? Muda aqui também: a API só aceita campos da lista dela.
+// query comercial_lexpre_NG, mais o telefone do cliente (novo na V2). Mudou no servidor? Muda aqui também: a API só
+// aceita campos da lista dela.
 export const comercialExport: ExportGroup[] = [
     {
         group: 'Atendimento',
         fields: [
             { slug: 'id_action', label: 'ID do Atendimento' },
             { slug: 'cliente', label: 'Nome do Cliente' },
+            { slug: 'telefone', label: 'Telefone do Cliente' },
             { slug: 'atendente', label: 'Atendente' },
             { slug: 'uf', label: 'UF' },
             { slug: 'canal_aquisicao', label: 'Canal de Aquisição' },

@@ -234,6 +234,24 @@ def test_comercial_lexpre_exporta_as_colunas_da_query_como_a_v1(client, signer, 
     ), linhas
 
 
+def test_comercial_lexpre_exporta_o_telefone_do_cliente(client, signer, repo, sources):
+    """Novo na V2: o campo "telefone" traz os telefones do cliente (a query junta com " / ")."""
+    repo.grant(USER_ID, "NG", "comercial-lexpre", "all")
+    repo.exporters.add(USER_ID)
+    repo.unit_refs[(repo.units[("lexgroup", "NG")], "lexpre")] = "1"
+    sources.data["comercial_lexpre_NG"] = [
+        _linha_comercial(1, date(2026, 10, 5), TELEFONE="(92) 99999-0001 / (92) 3333-0002"),
+        _linha_comercial(2, date(2026, 10, 6), TELEFONE=None),
+    ]
+    sources.data["demanda_rubrica_reunida_lexpre_NG"] = []
+    url = "/orgs/lexgroup/units/NG/dashboards/comercial-lexpre/export"
+    r = client.get(f"{url}?from=2026-10-01&to=2026-10-31&campos=id_action&campos=telefone", headers=auth(signer))
+    assert r.status_code == 200
+    linhas = read_csv(r)
+    assert linhas[0] == ["ID do Atendimento", "Telefone do Cliente"]
+    assert sorted(linhas[1:]) == [["1", "(92) 99999-0001 / (92) 3333-0002"], ["2", ""]], linhas
+
+
 def test_comissao_lexpre_exporta_so_as_proprias_linhas_para_quem_nao_gere(
     client, signer, repo, sources
 ):
