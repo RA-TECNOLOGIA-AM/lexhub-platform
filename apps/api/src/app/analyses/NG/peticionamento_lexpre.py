@@ -493,9 +493,17 @@ def filter_peticionamento_lexpre_por_funcionarios(
     funcionarios: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
     """
-    Restringe às demandas cujo responsável (na última entrada no setor) é um dos
-    funcionários informados (união — OR). Filtra por DEMANDA, não por evento
-    isolado — mesmo critério de org_doc_lexpre.py.
+    Restringe às demandas cujo DONO é um dos funcionários informados (união — OR).
+    Filtra por DEMANDA (todas as linhas dela ficam, inclusive as de outros setores,
+    para seguir o caminho até o Protocolo), não por evento isolado.
+
+    Dono da demanda (ajuste de 01/12/2026, pedido do usuário) — o mesmo critério da
+    comissão e dos gráficos "por funcionário":
+    - demanda que está no Peticionamento agora: o responsável da última entrada no setor;
+    - demanda que já saiu: o responsável da ÚLTIMA saída do setor (`_funcionario_responsavel`).
+    Antes bastava a pessoa ter passado pela demanda em qualquer momento: com o filtro
+    ligado, os cards contavam também demandas finalizadas por outra pessoa (ex.: uma
+    peticionada automaticamente depois que a demanda voltou e foi para outro colega).
     """
     if not funcionarios:
         return list(peticionamento_lexpre)
@@ -505,16 +513,27 @@ def filter_peticionamento_lexpre_por_funcionarios(
 
     entradas_por_demanda = _entradas_por_demanda(_entradas_setor(peticionamento_lexpre, SETOR_PETICIONAMENTO_IDS))
 
-    demandas_alvo: set = set()
+    # Última saída do setor de cada demanda (sem o recorte de `_saidas_setor`, que tira quem voltou ao setor).
+    ultima_saida: Dict[Any, Dict[str, Any]] = {}
+    setor_atual: Dict[Any, Any] = {}
     for row in peticionamento_lexpre:
-        if row.get("SETOR_ID") not in SETOR_PETICIONAMENTO_IDS:
+        demanda_id = row.get("ID_DEMANDA")
+        setor_atual.setdefault(demanda_id, row.get("SETOR_ATUAL_ID"))
+        if row.get("SETOR_ID") not in SETOR_PETICIONAMENTO_IDS or row.get("TIPO") != "saida":
             continue
-        if row.get("TIPO") == "entrada":
-            nome = _formatar_nome_funcionario(row.get("FUNCIONARIO"))
+        atual = ultima_saida.get(demanda_id)
+        if atual is None or _ordem_evento(row) > _ordem_evento(atual):
+            ultima_saida[demanda_id] = row
+
+    demandas_alvo: set = set()
+    for demanda_id in set(entradas_por_demanda) | set(ultima_saida):
+        entradas = entradas_por_demanda.get(demanda_id) or []
+        if entradas and (setor_atual.get(demanda_id) in SETOR_PETICIONAMENTO_IDS or demanda_id not in ultima_saida):
+            dono = _formatar_nome_funcionario(entradas[-1].get("FUNCIONARIO"))
         else:
-            nome = _funcionario_responsavel(row, entradas_por_demanda)
-        if nome in alvos:
-            demandas_alvo.add(row.get("ID_DEMANDA"))
+            dono = _funcionario_responsavel(ultima_saida[demanda_id], entradas_por_demanda)
+        if dono in alvos:
+            demandas_alvo.add(demanda_id)
 
     return [row for row in peticionamento_lexpre if row.get("ID_DEMANDA") in demandas_alvo]
 
@@ -1251,10 +1270,7 @@ def get_comissionamento_por_funcionario(
     faixas_massa = comissao_regra.faixas_min_valor(regra, "massa", _SEM_FAIXAS)
     faixas_especifica = comissao_regra.faixas_min_valor(regra, "especifica", _SEM_FAIXAS)
     paga = comissao_regra.comissiona(regra)
-    manual = [
-        row for row in saidas_protocoladas_periodo
-        if not _is_cancelado(row) and row.get("PET_AUTO") is False and _is_protocolado(row)
-    ]
+    manual = _acoes_pagas(saidas_protocoladas_periodo)
 
     contagem: Dict[str, Dict[str, int]] = defaultdict(lambda: {"massa": 0, "especifica": 0})
     for row in manual:
@@ -1306,6 +1322,52 @@ def get_comissionamento_por_funcionario(
 
     linhas.sort(key=lambda x: (-x["valor_comissao"], x["funcionario"]))
     return linhas
+
+
+def _acoes_pagas(saidas_protocoladas_periodo: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """As ações que a comissão paga: confecção manual, não cancelada e já protocolada (DATA_PROTOCOLO no período)."""
+    return [
+        row for row in saidas_protocoladas_periodo
+        if not _is_cancelado(row) and row.get("PET_AUTO") is False and _is_protocolado(row)
+    ]
+
+
+def get_acoes_comissionadas(
+    saidas_protocoladas_periodo: List[Dict[str, Any]],
+    entradas_por_demanda: Dict[Any, List[Dict[str, Any]]],
+    comissionamento: List[Dict[str, Any]],
+    regra: Optional[Dict[str, Any]] = None,
+) -> List[Dict[str, Any]]:
+    """
+    Os processos que entram na comissão do período, um por linha — a tabela embaixo do
+    relatório "Gerar comissão" (pedido do usuário, 01/12/2026). Mesmas ações contadas em
+    `get_comissionamento_por_funcionario` (``comissionamento`` é o resultado dela, de onde
+    vem o valor unitário de cada pessoa), então a soma de ``valor`` dá a comissão.
+    """
+    precos = {
+        linha["funcionario"]: (linha["valor_acoes_massa"], linha["valor_acoes_especificas"])
+        for linha in comissionamento
+    }
+    acoes: List[Dict[str, Any]] = []
+    for row in _acoes_pagas(saidas_protocoladas_periodo):
+        nome = _funcionario_responsavel(row, entradas_por_demanda)
+        especifica = _elegivel_tabela_especifica(row, regra)
+        preco_massa, preco_especifica = precos.get(nome, (0.0, 0.0))
+        data_protocolo = _to_date(row.get("DATA_PROTOCOLO"))
+        data_saida = _to_date(row.get("DATA"))
+        acoes.append({
+            "funcionario": nome,
+            "id_demanda": row.get("ID_DEMANDA"),
+            "numero_processo": row.get("NUMERO_PROCESSO"),
+            "cliente": row.get("CLIENTE_NOME"),
+            "materia": _normalizar_materia(row.get("MATERIA")),
+            "tabela": "Específica" if especifica else "Massa",
+            "data_saida": data_saida.isoformat() if data_saida else None,
+            "data_protocolo": data_protocolo.isoformat() if data_protocolo else None,
+            "valor": preco_especifica if especifica else preco_massa,
+        })
+    acoes.sort(key=lambda a: (a["funcionario"], a["data_protocolo"] or "", a["id_demanda"] or 0))
+    return acoes
 
 
 # -----------------------------------------------------------------------------
