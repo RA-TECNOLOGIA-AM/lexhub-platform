@@ -58,7 +58,7 @@ def get_comissao_base(
     from_date: Optional[date] = None,
     to_date: Optional[date] = None,
     mapa_reunidas: Optional[Dict[int, List[str]]] = None,
-    mapa_valor_associada: Optional[Dict[str, float]] = None,
+    mapa_valor_associada: Optional[Dict[Tuple[Any, str], float]] = None,
     regra: Optional[Dict[str, Any]] = None,
 ) -> float:
     """
@@ -199,7 +199,7 @@ def get_comissao_com_fm(
     from_date: Optional[date] = None,
     to_date: Optional[date] = None,
     mapa_reunidas: Optional[Dict[int, List[str]]] = None,
-    mapa_valor_associada: Optional[Dict[str, float]] = None,
+    mapa_valor_associada: Optional[Dict[Tuple[Any, str], float]] = None,
     regra: Optional[Dict[str, Any]] = None,
 ) -> float:
     """Pool de comissão após o fator: COMISSAO_BASE (período) × FATOR_MULTIPLICADOR (valor de causa protocolado)."""
@@ -214,7 +214,7 @@ def get_rubricas_total_tabela(
     from_date: Optional[date] = None,
     to_date: Optional[date] = None,
     mapa_reunidas: Optional[Dict[int, List[str]]] = None,
-    mapa_valor_associada: Optional[Dict[str, float]] = None,
+    mapa_valor_associada: Optional[Dict[Tuple[Any, str], float]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Tabela "Valor das Rubricas": por rubrica (ou componente de rubrica reunida),
@@ -264,7 +264,7 @@ def _itens_desconto_cancelamento(
     from_date: Optional[date] = None,
     to_date: Optional[date] = None,
     mapa_reunidas: Optional[Dict[int, List[str]]] = None,
-    mapa_valor_associada: Optional[Dict[str, float]] = None,
+    mapa_valor_associada: Optional[Dict[Tuple[Any, str], float]] = None,
     regra: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, Any]]:
     """
@@ -322,7 +322,7 @@ def _desconto_cancelamentos_por_atendente(
     from_date: Optional[date] = None,
     to_date: Optional[date] = None,
     mapa_reunidas: Optional[Dict[int, List[str]]] = None,
-    mapa_valor_associada: Optional[Dict[str, float]] = None,
+    mapa_valor_associada: Optional[Dict[Tuple[Any, str], float]] = None,
     regra: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, float]:
     """
@@ -347,7 +347,7 @@ def listar_demandas_canceladas_desconto(
     from_date: Optional[date] = None,
     to_date: Optional[date] = None,
     mapa_reunidas: Optional[Dict[int, List[str]]] = None,
-    mapa_valor_associada: Optional[Dict[str, float]] = None,
+    mapa_valor_associada: Optional[Dict[Tuple[Any, str], float]] = None,
     regra: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, Any]]:
     """
@@ -378,7 +378,7 @@ def get_desconto_cancelamentos_periodo_anterior(
     from_date: Optional[date] = None,
     to_date: Optional[date] = None,
     mapa_reunidas: Optional[Dict[int, List[str]]] = None,
-    mapa_valor_associada: Optional[Dict[str, float]] = None,
+    mapa_valor_associada: Optional[Dict[Tuple[Any, str], float]] = None,
     regra: Optional[Dict[str, Any]] = None,
 ) -> float:
     """
@@ -407,7 +407,7 @@ def get_comissao_com_fm_liquida(
     from_date: Optional[date] = None,
     to_date: Optional[date] = None,
     mapa_reunidas: Optional[Dict[int, List[str]]] = None,
-    mapa_valor_associada: Optional[Dict[str, float]] = None,
+    mapa_valor_associada: Optional[Dict[Tuple[Any, str], float]] = None,
     regra: Optional[Dict[str, Any]] = None,
 ) -> float:
     """
@@ -429,7 +429,7 @@ def get_comissionamento_por_atendente(
     from_date: Optional[date] = None,
     to_date: Optional[date] = None,
     mapa_reunidas: Optional[Dict[int, List[str]]] = None,
-    mapa_valor_associada: Optional[Dict[str, float]] = None,
+    mapa_valor_associada: Optional[Dict[Tuple[Any, str], float]] = None,
     regra: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, Any]]:
     """

@@ -68,7 +68,7 @@ def test_pacote_reunido_vira_uma_linha_por_materia():
         DE,
         ATE,
         mapa_reunidas={10: ["SEGURO", "CESTA"]},
-        mapa_valor_associada={"SEGURO": 1.0, "CESTA": 3.0},
+        mapa_valor_associada={(10, "SEGURO"): 1.0, (10, "CESTA"): 3.0},
         regra=REGRA,
     )
     assert [(l["materia"], l["desconto"], l["atendente"]) for l in lista] == [
@@ -81,7 +81,7 @@ def test_pacote_reunido_vira_uma_linha_por_materia():
         DE,
         ATE,
         mapa_reunidas={10: ["SEGURO", "CESTA"]},
-        mapa_valor_associada={"SEGURO": 1.0, "CESTA": 3.0},
+        mapa_valor_associada={(10, "SEGURO"): 1.0, (10, "CESTA"): 3.0},
         regra=REGRA,
     )
 
@@ -102,3 +102,19 @@ def test_sem_periodo_nao_lista():
 def test_sem_regra_nao_ha_desconto():
     rows = [demanda(1, "CESTA", "3")]
     assert listar_demandas_canceladas_desconto(rows, [cancelada(1, "2026-11-10")], DE, ATE) == []
+
+
+def test_valor_da_associada_e_o_da_demanda_nao_o_do_nome():
+    """O mesmo nome (SEGURO) existe em vários escritórios com valores diferentes: cada demanda usa o da
+    associada dela, não o da última linha da query (o SEGURO do LAAM saía a R$1,00 do NGAM)."""
+    from app.analyses.NG.comercial_lexpre import _valor_am_por_componente, build_mapa_valor_rubrica_associada
+
+    mapa = build_mapa_valor_rubrica_associada(
+        [
+            {"DEMANDA_ID": 20, "RUBRICA_ASSOCIADA_NOME": "SEGURO", "RUBRICA_ASSOCIADA_VALOR_AM": 5.0},  # LAAM
+            {"DEMANDA_ID": 21, "RUBRICA_ASSOCIADA_NOME": "SEGURO", "RUBRICA_ASSOCIADA_VALOR_AM": 1.0},  # NGAM
+        ]
+    )
+    pacote = {"RUBRICA": "RUBRICAS_REUNIDAS", "VALOR_AM": None}
+    assert _valor_am_por_componente({**pacote, "ID_DEMANDA": 20}, "SEGURO", mapa) == 5.0
+    assert _valor_am_por_componente({**pacote, "ID_DEMANDA": 21}, "SEGURO", mapa) == 1.0
