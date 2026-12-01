@@ -1661,29 +1661,12 @@ body:has(.export-dialog[open]) .app > .main {
     text-shadow: 0 0 2px rgba(0, 0, 0, 0.25);
     animation: xmas-fall linear infinite;
 }
-/* Botão da música do desfile: redondo, no canto, acima da neve. */
+/* Botão da música do desfile: um iconbtn da topbar, no destaque do tema enquanto toca. */
 .xmas-music-btn {
-    position: fixed;
-    right: 20px;
-    bottom: 20px;
-    z-index: 51;
-    width: 44px;
-    height: 44px;
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--border-strong);
-    border-radius: 50%;
-    background: var(--surface);
     color: var(--accent);
-    box-shadow: var(--shadow-pop);
-    cursor: pointer;
 }
 .xmas-music-btn[aria-pressed='false'] {
     color: var(--text-muted);
-}
-.xmas-music-btn:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
 }
 @keyframes xmas-fly {
     to {
