@@ -47,6 +47,9 @@ from app.analyses.NG.peticionamento_lexpre import (
     _saidas_setor as saidas_setor_peticionamento_lexpre,
 )
 from app.analyses.NG.peticionamento_lexpre import (
+    get_acoes_comissionadas as get_acoes_comissionadas_peticionamento_lexpre,
+)
+from app.analyses.NG.peticionamento_lexpre import (
     get_cancelados as get_cancelados_peticionamento_lexpre,
 )
 from app.analyses.NG.peticionamento_lexpre import (
@@ -275,6 +278,23 @@ async def build(ctx: DashboardContext) -> dict:
         saidas_periodo, entradas_por_demanda
     )
 
+    comissionamento = get_comissionamento_por_funcionario_peticionamento_lexpre(
+        saidas_protocoladas_periodo,
+        entradas_por_demanda,
+        saidas_periodo_geral,
+        entradas_por_demanda_geral,
+        represados_por_funcionario_geral,
+        regra_comissao,
+    )
+    # V2 (01/12/2026): os processos pagos no período, um por linha (tabela embaixo do PDF da comissão).
+    acoes_comissionadas = _restringir_por_funcionarios_selecionados(
+        get_acoes_comissionadas_peticionamento_lexpre(
+            saidas_protocoladas_periodo, entradas_por_demanda, comissionamento, regra_comissao
+        ),
+        funcionario,
+        key="funcionario",
+    )
+
     response = PeticionamentoLexpreNGResponse(
         stats=PeticionamentoLexpreNGStats(
             total_peticionados=PeticionamentoLexpreStat(
@@ -407,14 +427,7 @@ async def build(ctx: DashboardContext) -> dict:
         comissionamento_por_funcionario=[
             ComissionamentoPeticionamentoLexpreRow(**x)
             for x in _restringir_por_funcionarios_selecionados(
-                get_comissionamento_por_funcionario_peticionamento_lexpre(
-                    saidas_protocoladas_periodo,
-                    entradas_por_demanda,
-                    saidas_periodo_geral,
-                    entradas_por_demanda_geral,
-                    represados_por_funcionario_geral,
-                    regra_comissao,
-                ),
+                comissionamento,
                 funcionario,
                 key="funcionario",
             )
@@ -453,6 +466,7 @@ async def build(ctx: DashboardContext) -> dict:
         "opcoes_filtro": opcoes,
         # V2 (30/11/2026): a regra de comissão aplicada (linha "Regra aplicada" na tela e no PDF).
         "regra_comissao": info_regra(regra_comissao, descrever_regra(regra_comissao)),
+        "comissionamento_acoes": acoes_comissionadas,
         "rubricas_reunidas": reunidas,
         "fonte_indicadores": fonte_indicadores,
     }
@@ -531,7 +545,8 @@ MODULE = DashboardModule(
     extra_queries=EXTRA_QUERIES,
     # Mesmos parâmetros da v1 (GET /peticionamento-lexpre).
     filters={"materia": str, "funcionario": str, "area_atuacao_id": int, "uf": str},
-    commission_fields=("comissionamento_por_funcionario",),
+    # comissionamento_acoes: os processos pagos (V2) — quem não gere a unidade vê só os próprios.
+    commission_fields=("comissionamento_por_funcionario", "comissionamento_acoes"),
     export=ExportSpec(
         fields=CAMPOS_EXPORT,
         labels=LABELS_EXPORT,

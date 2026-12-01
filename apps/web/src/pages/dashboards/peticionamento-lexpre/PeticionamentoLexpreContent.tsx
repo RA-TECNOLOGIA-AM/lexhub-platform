@@ -303,6 +303,9 @@ export function PeticionamentoLexpreContent({
                         title="Taxa de resolvidos"
                         subtitle="Peticionados no período × não peticionados agora"
                         action={<Pill tone={filaTone}>{fmt.dec1(share(peticionados, operacao))}% resolvidos</Pill>}
+                        footer={
+                            <FootRow left="A taxa da comissão conta só as peticionadas que já foram protocoladas, por isso pode ficar um pouco abaixo." />
+                        }
                     >
                         <DonutChart
                             slices={[

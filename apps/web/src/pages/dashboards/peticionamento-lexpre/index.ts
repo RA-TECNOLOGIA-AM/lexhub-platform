@@ -7,6 +7,9 @@ import { peticionamentoExport } from './exportFields.ts'
 import { peticionamentoFilters } from './filters.ts'
 import type { PeticionamentoLexpreResponse } from './types.ts'
 
+// '2026-11-23' -> '23/11/2026' (data das linhas de processos comissionados).
+const diaBr = (iso: string | null) => (iso ? iso.split('-').reverse().join('/') : '—')
+
 // O dashboard Peticionamento (LexPre): de onde vêm os dados e como mostrar.
 export const peticionamentoLexpre: DashboardModule<PeticionamentoLexpreResponse> = {
     key: 'peticionamento-lexpre',
@@ -30,5 +33,30 @@ export const peticionamentoLexpre: DashboardModule<PeticionamentoLexpreResponse>
         rows: data.comissionamento_por_funcionario ?? [],
         sortBy: 'valor_comissao',
         rule: regraAplicada(data.regra_comissao),
+        // Embaixo da tabela, na mesma folha: os processos pagos no período (a soma do Valor dá a comissão).
+        details: {
+            title: 'Processos comissionados no período',
+            breakBefore: false,
+            columns: [
+                COL_FUNCIONARIO,
+                { key: 'demanda', label: 'Demanda' },
+                { key: 'numero_processo', label: 'Nº do processo' },
+                { key: 'cliente', label: 'Cliente' },
+                { key: 'materia', label: 'Matéria' },
+                { key: 'tabela', label: 'Tabela' },
+                { key: 'protocolo', label: 'Protocolo' },
+                { key: 'valor', label: 'Valor', format: fmt.brl, sum: true },
+            ],
+            rows: (data.comissionamento_acoes ?? []).map((a) => ({
+                funcionario: a.funcionario,
+                demanda: a.id_demanda === null ? '—' : String(a.id_demanda),
+                numero_processo: a.numero_processo ?? '—',
+                cliente: a.cliente ?? '—',
+                materia: a.materia,
+                tabela: a.tabela,
+                protocolo: diaBr(a.data_protocolo),
+                valor: a.valor,
+            })),
+        },
     }),
 }

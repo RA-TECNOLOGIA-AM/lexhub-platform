@@ -55,6 +55,19 @@ export type PeticionamentoLexpreResponse = {
         taxa_resolvidos: number | null
         valor_comissao: number
     }[]
+    // Novo na V2: os processos pagos no período, um por linha (tabela embaixo do PDF da comissão). A soma de
+    // `valor` por funcionário dá a comissão dele. Mesmo recorte de quem vê: os demais, só os próprios.
+    comissionamento_acoes?: {
+        funcionario: string
+        id_demanda: number | null
+        numero_processo: string | null
+        cliente: string | null
+        materia: string
+        tabela: 'Massa' | 'Específica'
+        data_saida: string | null // AAAA-MM-DD
+        data_protocolo: string | null // AAAA-MM-DD
+        valor: number
+    }[]
     // Novo na V2 (o modal da v1): por matéria reunida (pacote), as demandas resolvidas no período ou represadas
     // agora, com o cliente e as rubricas que compõem cada uma. Já com os filtros da página.
     rubricas_reunidas?: RubricaReunida[]

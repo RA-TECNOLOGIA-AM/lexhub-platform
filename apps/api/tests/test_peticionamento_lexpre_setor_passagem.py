@@ -17,6 +17,7 @@ from app.analyses.NG.peticionamento_lexpre import (
     _filtrar_peticionados_reais,
     _indexar_movimentacoes,
     _saidas_setor,
+    filter_peticionamento_lexpre_por_funcionarios,
     get_comissionamento_por_funcionario,
     get_represados,
     list_export_rows,
@@ -230,3 +231,78 @@ def test_sem_regra_usa_o_nome_da_rubrica_e_ngpb_nao_e_mais_especifica():
     assert not _elegivel_tabela_especifica(_acao(SETOR_ID=4, MATERIA="JUROS_ABUSIVOS"))
     # Operação 2 é a NGPB no LexPre (o critério antigo a tratava como "Administrativo").
     assert not _elegivel_tabela_especifica(_acao(SETOR_ID=4, MATERIA="CESTA", OPERACAO_ID=2))
+
+
+# --- Filtro de funcionário: a demanda é de quem fez a última saída (ou de quem está com ela agora) ---
+
+def _log_filtro() -> list[dict]:
+    log = _Log()
+    # 10: Iasmim peticiona, volta para o Org Doc, e quem finaliza é a Camilly.
+    log.caminho(10, [
+        (12, "Iasmim Mayara Gouveia", "2026-11-03T10:00:00"),
+        (11, "SIRLEIDY CORREA", "2026-11-04T10:00:00"),
+        (12, "Camilly Nascimento", "2026-11-05T10:00:00"),
+        (13, "Raimunda Moura", "2026-11-06T10:00:00"),
+    ], PET_AUTO=True)
+    # 11: a Camilly passou antes, mas hoje a demanda está no Peticionamento com a Iasmim.
+    log.caminho(11, [
+        (12, "Camilly Nascimento", "2026-11-03T10:00:00"),
+        (11, "SIRLEIDY CORREA", "2026-11-04T10:00:00"),
+        (12, "Iasmim Mayara Gouveia", "2026-11-05T10:00:00"),
+    ], STATUS_DEMANDA_ID=9, SETOR_ATUAL_ID=12, DATA_PROTOCOLO=None)
+    # 12: só a Iasmim, direto para o Protocolo.
+    log.caminho(12, [
+        (12, "Iasmim Mayara Gouveia", "2026-11-07T10:00:00"),
+        (13, "Raimunda Moura", "2026-11-08T10:00:00"),
+    ])
+    return log.rows
+
+
+def _demandas(rows) -> list:
+    return sorted({r["ID_DEMANDA"] for r in rows})
+
+
+def test_filtro_de_funcionario_usa_o_dono_da_demanda():
+    rows = _log_filtro()
+    assert _demandas(filter_peticionamento_lexpre_por_funcionarios(rows, ["Iasmim Mayara"])) == [11, 12]
+    assert _demandas(filter_peticionamento_lexpre_por_funcionarios(rows, ["Camilly Nascimento"])) == [10]
+    assert _demandas(filter_peticionamento_lexpre_por_funcionarios(rows, ["Iasmim Mayara", "Camilly Nascimento"])) == [
+        10,
+        11,
+        12,
+    ]
+    # Mantém as linhas de outros setores da demanda (o caminho até o Protocolo).
+    assert {r["SETOR_ID"] for r in filter_peticionamento_lexpre_por_funcionarios(rows, ["Camilly Nascimento"])} == {
+        11,
+        12,
+        13,
+    }
+
+
+# --- Processos comissionados (tabela embaixo do PDF da comissão) ---
+
+
+def test_acoes_comissionadas_somam_a_comissao():
+    from app.analyses.NG.peticionamento_lexpre import get_acoes_comissionadas
+
+    rows = _log()
+    idx = _indexar_movimentacoes(rows)
+    saidas = _filtrar_peticionados_reais(_saidas_setor(rows, SETOR_PETICIONAMENTO_IDS), idx)
+    entradas = _entradas_por_demanda(_entradas_setor(rows, SETOR_PETICIONAMENTO_IDS))
+    pagas = _filter_saidas_by_protocolo_date_range(saidas, date(2026, 11, 1), date(2026, 11, 30))
+    regra = {
+        "COMISSIONA": True,
+        "PARAMETROS": {"massa": [{"min": 0, "valor": 3}], "especifica": [{"min": 0, "valor": 20}]},
+    }
+    linhas = get_comissionamento_por_funcionario(pagas, entradas, saidas, entradas, {}, regra)
+    acoes = get_acoes_comissionadas(pagas, entradas, linhas, regra)
+    assert [(a["funcionario"], a["id_demanda"], a["tabela"], a["valor"]) for a in acoes] == [
+        ("Esther Vitória", 1346, "Massa", 3.0),
+        ("Esther Vitória", 754, "Massa", 3.0),
+        ("Iasmim Mayara", 900, "Massa", 3.0),
+        ("Iasmim Mayara", 901, "Massa", 3.0),
+    ]
+    for linha in linhas:
+        total = sum(a["valor"] for a in acoes if a["funcionario"] == linha["funcionario"])
+        assert total == linha["valor_comissao"]
+    assert acoes[0]["data_protocolo"] == "2026-11-04"

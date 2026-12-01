@@ -540,6 +540,13 @@ export function PeticionamentoLexpreDoc() {
                         "Exportar", que também é liberado para Colaborador).
                     </p>
                     <p>
+                        Desde 01/12/2026, embaixo da tabela vem <strong>Processos comissionados no período</strong>:
+                        cada processo pago, com funcionário, demanda, nº do processo, cliente, matéria, tabela (Massa ou
+                        ESPECÍFICA), data de protocolo e valor. A soma do valor de cada pessoa é a comissão dela. Peças
+                        feitas no período que ainda não foram protocoladas não aparecem: entram no mês em que
+                        protocolarem.
+                    </p>
+                    <p>
                         Os demais cargos veem só a <strong>própria</strong> linha de comissão, pelo vínculo entre a
                         pessoa e o funcionário no LexPre; sem esse vínculo cadastrado, a comissão aparece vazia.
                     </p>
@@ -608,7 +615,10 @@ export function PeticionamentoLexpreDoc() {
                     <DocFeature title="Funcionário" badge="Topo + Clique" badgeTone="info">
                         <p>
                             Restringe a visão a um ou mais funcionários — pelo filtro no topo da página ou clicando
-                            diretamente nos gráficos por funcionário.
+                            diretamente nos gráficos por funcionário. Cada demanda é de <strong>uma pessoa só</strong>:
+                            quem fez a última saída do Peticionamento ou, se ela ainda está no setor, quem está com ela
+                            agora (desde 01/12/2026; antes, bastava a pessoa ter passado pela demanda). Assim, com o
+                            filtro ligado, os cards batem com os gráficos por funcionário e com a comissão.
                         </p>
                     </DocFeature>
                     <DocFeature title="Matéria" badge="Clique no Top 10" badgeTone="ok">
