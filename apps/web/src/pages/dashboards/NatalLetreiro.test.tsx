@@ -27,11 +27,11 @@ function render(appearance: Appearance, today: Date) {
 }
 
 describe('NatalLetreiro', () => {
-    it('no Natal: faixa com a mensagem de boas festas e o aviso do comando secreto', () => {
+    it('no Natal: faixa com a mensagem de boas festas e como ligar/desligar o comando secreto', () => {
         const html = render(NONE, new Date(2026, 11, 10))
         expect(html).toContain('class="hub-natal"')
         expect(html).toContain(
-            'Boas festas! Obrigado por tudo que o time entregou este ano. Comando secreto de Natal em todas as telas, com música de fundo',
+            'Boas festas! Obrigado por tudo que o time entregou este ano. Comando secreto de Natal em todas as telas, com música de fundo: digite &quot;hohoho&quot; (fora de campos de texto) para ligar e &quot;chega&quot; para desligar',
         )
     })
 
