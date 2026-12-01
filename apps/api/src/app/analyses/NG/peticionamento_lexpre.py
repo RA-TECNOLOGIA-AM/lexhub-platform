@@ -60,6 +60,10 @@
 # Peticionamento (ver `_filter_saidas_by_protocolo_date_range`). A TAXA de
 # resolução (que define a faixa de preço) continua ancorada na data de saída,
 # sem mudança.
+# Ajuste de 01/12/2026 (pedido do usuário): a TAXA que escolhe a faixa de preço passa a ser a
+# TAXA DE PROTOCOLADOS — protocolados no período (manuais e automáticos, pela DATA_PROTOCOLO)
+# ÷ (protocolados + não protocolados agora: a fila no Peticionamento + o que já saiu e não foi
+# protocolado). É um retrato do momento do cálculo. Ver `get_comissionamento_por_funcionario`.
 # Ajuste de 30/11/2026 (pedido do usuário): o destino de uma saída passa a ser o
 # próximo setor que COMISSIONA (public.comissao_regra) — setores de passagem como
 # Correção (LAAM) e High Ticket são pulados. Antes, Peticionamento → Correção →
@@ -103,6 +107,9 @@ SETOR_ORG_DOC_IDS = {3, 11, 155}
 SETOR_PETICIONAMENTO_IDS = {4, 12, 157}
 SETOR_PROTOCOLO_IDS = {5, 13, 158}
 SETOR_COMERCIAL_IDS = {1, 154, 162}
+# Setor "Cancelamento" (NGAM 8, LAAM 15, NKAM 109, LARJ 160, TESTES 173): não comissiona, mas
+# também não é passagem para o Protocolo — a demanda está sendo cancelada.
+SETOR_CANCELAMENTO_IDS = {8, 15, 109, 160, 173}
 
 # Setores de passagem (30/11/2026, pedido do usuário): depois do Peticionamento a
 # demanda pode passar por setores que NÃO comissionam (ex.: Correção no LAAM, High
@@ -599,6 +606,48 @@ def get_represados(peticionamento_lexpre: List[Dict[str, Any]]) -> int:
             continue
         vistos.add(demanda_id)
     return len(vistos)
+
+
+def get_aguardando_protocolo(peticionamento_lexpre: List[Dict[str, Any]]) -> int:
+    """
+    Demandas que já saíram do Peticionamento e ainda não foram protocoladas: as que chegaram
+    ao Protocolo (estejam lá ainda ou tenham voltado de lá para qualquer outro setor) e as
+    paradas num setor de passagem a caminho dele (Correção, High Ticket). Não conta as
+    canceladas (status Cancelado), as que estão de volta no Peticionamento (já são da fila,
+    `get_represados`), as devolvidas pelo Peticionamento sem chegar ao Protocolo nem as que
+    foram do Peticionamento direto para o setor Cancelamento. Valor de agora, sem filtro de
+    período. Com `get_represados`, forma os "Não protocolados" do gráfico Taxa de
+    protocolados (01/12/2026).
+    """
+    return len(_aguardando_protocolo(peticionamento_lexpre))
+
+
+def _aguardando_protocolo(peticionamento_lexpre: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """A última saída do Peticionamento de cada demanda contada em `get_aguardando_protocolo`."""
+    idx = _indexar_movimentacoes(peticionamento_lexpre)
+    linhas: List[Dict[str, Any]] = []
+    for row in _saidas_setor(peticionamento_lexpre, SETOR_PETICIONAMENTO_IDS):
+        if _is_cancelado(row) or _is_protocolado(row):
+            continue
+        destino, passagens = _destino_efetivo(row, idx)
+        # Chegou ao Protocolo e não foi protocolada — esteja lá ainda ou tenha voltado para qualquer
+        # outro setor (pedido do usuário, 01/12/2026) —, ou está parada num setor de passagem a caminho dele.
+        chegou_ao_protocolo = destino in SETOR_PROTOCOLO_IDS
+        na_passagem = (
+            destino is None and bool(passagens) and row.get("SETOR_ATUAL_ID") not in SETOR_CANCELAMENTO_IDS
+        )
+        if chegou_ao_protocolo or na_passagem:
+            linhas.append(row)
+    return linhas
+
+
+def group_aguardando_protocolo_por_funcionario(peticionamento_lexpre: List[Dict[str, Any]]) -> Dict[str, int]:
+    """`get_aguardando_protocolo` por funcionário (quem fez a última saída do Peticionamento)."""
+    entradas_por_demanda = _entradas_por_demanda(_entradas_setor(peticionamento_lexpre, SETOR_PETICIONAMENTO_IDS))
+    grouped: Dict[str, int] = defaultdict(int)
+    for row in _aguardando_protocolo(peticionamento_lexpre):
+        grouped[_funcionario_responsavel(row, entradas_por_demanda)] += 1
+    return dict(grouped)
 
 
 def get_retorno_org_doc(
@@ -1226,9 +1275,9 @@ def descrever_regra(regra: Optional[Dict[str, Any]] = None) -> str:
 def get_comissionamento_por_funcionario(
     saidas_protocoladas_periodo: List[Dict[str, Any]],
     entradas_por_demanda: Dict[Any, List[Dict[str, Any]]],
-    saidas_periodo_geral: List[Dict[str, Any]],
+    saidas_protocoladas_periodo_geral: List[Dict[str, Any]],
     entradas_por_demanda_geral: Dict[Any, List[Dict[str, Any]]],
-    represados_por_funcionario_geral: Dict[str, int],
+    nao_protocolados_por_funcionario_geral: Dict[str, int],
     regra: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, Any]]:
     """
@@ -1266,6 +1315,17 @@ def get_comissionamento_por_funcionario(
     Desde 30/11/2026 as faixas vêm só da ``regra`` do setor (public.comissao_regra, chaves
     ``massa``/``especifica``; os valores acima são os cadastrados hoje). Sem regra, ou com
     ``comissiona = false``, as quantidades ficam e os valores zeram.
+
+    TAXA (ajuste de 01/12/2026, pedido do usuário — substitui a regra de 04/09/2026 acima):
+    a faixa de preço é escolhida pela TAXA DE PROTOCOLADOS da pessoa, a mesma do gráfico
+    "Taxa de protocolados" com o filtro de funcionário, porque o pagamento é pelos
+    protocolados e não pelos resolvidos no setor:
+        protocolados no período (``saidas_protocoladas_periodo_geral``: manuais e automáticos,
+        pela DATA_PROTOCOLO, não cancelados) ÷ (protocolados + ``nao_protocolados_por_funcionario_geral``)
+    Não protocolados = a fila da pessoa no Peticionamento agora + o que ela já entregou e
+    ainda não foi protocolado (`group_aguardando_protocolo_por_funcionario`). Essa parte é um
+    retrato do momento do cálculo: a mesma comissão pode mudar de um dia para o outro.
+    Continua no recorte GERAL (sem o filtro de matéria).
     """
     faixas_massa = comissao_regra.faixas_min_valor(regra, "massa", _SEM_FAIXAS)
     faixas_especifica = comissao_regra.faixas_min_valor(regra, "especifica", _SEM_FAIXAS)
@@ -1280,16 +1340,15 @@ def get_comissionamento_por_funcionario(
         else:
             contagem[nome]["massa"] += 1
 
-    # Numerador da taxa: só demandas que passaram pelo Peticionamento e de fato
-    # chegaram a ser protocoladas (ver docstring acima).
-    peticionados_geral_por_funcionario: Dict[str, int] = defaultdict(int)
-    for row in saidas_periodo_geral:
+    # Numerador da taxa: protocolados no período (por DATA_PROTOCOLO), manuais e automáticos.
+    protocolados_geral_por_funcionario: Dict[str, int] = defaultdict(int)
+    for row in saidas_protocoladas_periodo_geral:
         if _is_cancelado(row):
             continue
         if not _is_protocolado(row):
             continue
         nome = _funcionario_responsavel(row, entradas_por_demanda_geral)
-        peticionados_geral_por_funcionario[nome] += 1
+        protocolados_geral_por_funcionario[nome] += 1
 
     linhas: List[Dict[str, Any]] = []
     for nome in sorted(contagem.keys()):
@@ -1299,8 +1358,8 @@ def get_comissionamento_por_funcionario(
             continue
 
         taxa = get_taxa_resolvidos(
-            peticionados_geral_por_funcionario.get(nome, 0),
-            represados_por_funcionario_geral.get(nome, 0),
+            protocolados_geral_por_funcionario.get(nome, 0),
+            nao_protocolados_por_funcionario_geral.get(nome, 0),
         )
         preco_massa = _preco_unitario(taxa, faixas_massa) if paga else Decimal("0")
         preco_especifica = _preco_unitario(taxa, faixas_especifica) if paga else Decimal("0")

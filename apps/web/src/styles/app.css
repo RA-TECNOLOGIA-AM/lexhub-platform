@@ -3879,6 +3879,10 @@ button.barlist-hit[aria-pressed='true'] .barlist-name {
 .dev-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
+/* Peticionamento (LexPre): cards de devolução + Taxa de resolvidos + Taxa de protocolados. */
+.dev-grid.tres {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 /* Cards compactos (Protocolo e Peticionamento): ícone no canto, rótulo em cima, valor embaixo e o
    comparativo centralizado (cabe sem quebrar). */
 .grid-mini-stack .mini {
@@ -3902,8 +3906,21 @@ button.barlist-hit[aria-pressed='true'] .barlist-name {
     display: grid;
     gap: var(--gap);
 }
+@media (max-width: 1400px) {
+    .dev-grid.tres {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .dev-grid.tres .dev-cards {
+        grid-column: 1 / -1;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+}
 @media (max-width: 1100px) {
-    .dev-grid {
+    .dev-grid,
+    .dev-grid.tres {
+        grid-template-columns: 1fr;
+    }
+    .dev-grid.tres .dev-cards {
         grid-template-columns: 1fr;
     }
 }

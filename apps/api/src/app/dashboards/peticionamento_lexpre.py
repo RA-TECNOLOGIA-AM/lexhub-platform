@@ -50,6 +50,9 @@ from app.analyses.NG.peticionamento_lexpre import (
     get_acoes_comissionadas as get_acoes_comissionadas_peticionamento_lexpre,
 )
 from app.analyses.NG.peticionamento_lexpre import (
+    get_aguardando_protocolo as get_aguardando_protocolo_peticionamento_lexpre,
+)
+from app.analyses.NG.peticionamento_lexpre import (
     get_cancelados as get_cancelados_peticionamento_lexpre,
 )
 from app.analyses.NG.peticionamento_lexpre import (
@@ -135,6 +138,9 @@ from app.analyses.NG.peticionamento_lexpre import (
 )
 from app.analyses.NG.peticionamento_lexpre import (
     get_valor_causa_protocolado_por_funcionario as get_valor_causa_protocolado_por_funcionario_peticionamento_lexpre,
+)
+from app.analyses.NG.peticionamento_lexpre import (
+    group_aguardando_protocolo_por_funcionario as group_aguardando_protocolo_por_funcionario_lexpre,
 )
 from app.analyses.NG.peticionamento_lexpre import (
     group_peticionados_por_dia as group_peticionados_por_dia_lexpre,
@@ -250,9 +256,10 @@ async def build(ctx: DashboardContext) -> dict:
         saidas, inicio, fim
     )
 
-    # Recorte GERAL (sem filtro de matéria) — só para a taxa de resolução do
-    # comissionamento, que deve refletir a produtividade geral do funcionário,
-    # não a fatia recortada pela matéria filtrada na página.
+    # Recorte GERAL (sem filtro de matéria) — só para a taxa do comissionamento, que deve
+    # refletir a produtividade geral do funcionário, não a fatia recortada pela matéria
+    # filtrada na página. Desde 01/12/2026 é a taxa de protocolados (ver
+    # `get_comissionamento_por_funcionario`).
     idx_geral = indexar_movimentacoes_peticionamento_lexpre(rows_sem_materia)
     saidas_geral = filtrar_peticionados_reais_lexpre(
         saidas_setor_peticionamento_lexpre(rows_sem_materia, SETOR_PETICIONAMENTO_IDS_LEXPRE),
@@ -261,13 +268,17 @@ async def build(ctx: DashboardContext) -> dict:
     entradas_por_demanda_geral = entradas_por_demanda_peticionamento_lexpre(
         entradas_setor_peticionamento_lexpre(rows_sem_materia, SETOR_PETICIONAMENTO_IDS_LEXPRE)
     )
-    saidas_periodo_geral = filter_saidas_peticionamento_lexpre_by_date_range(
+    saidas_protocoladas_periodo_geral = filter_saidas_peticionamento_lexpre_by_protocolo_date_range(
         saidas_geral, inicio, fim
     )
-    represados_por_funcionario_geral = {
+    # Não protocolados de cada pessoa AGORA: a fila no Peticionamento + o que já entregou e
+    # ainda não foi protocolado (o mesmo do gráfico Taxa de protocolados).
+    nao_protocolados_por_funcionario_geral: dict[str, int] = {
         r["name"]: int(r["value"])
         for r in group_represados_por_funcionario_lexpre(rows_sem_materia)
     }
+    for nome, qtd in group_aguardando_protocolo_por_funcionario_lexpre(rows_sem_materia).items():
+        nao_protocolados_por_funcionario_geral[nome] = nao_protocolados_por_funcionario_geral.get(nome, 0) + qtd
     # V2 (30/11/2026): regra de comissão do LexPre (public.comissao_regra) do escritório, no
     # mês final do período — faixas, rubricas ESPECÍFICA e se o setor comissiona.
     regra_comissao = regra_do_escritorio(
@@ -281,9 +292,9 @@ async def build(ctx: DashboardContext) -> dict:
     comissionamento = get_comissionamento_por_funcionario_peticionamento_lexpre(
         saidas_protocoladas_periodo,
         entradas_por_demanda,
-        saidas_periodo_geral,
+        saidas_protocoladas_periodo_geral,
         entradas_por_demanda_geral,
-        represados_por_funcionario_geral,
+        nao_protocolados_por_funcionario_geral,
         regra_comissao,
     )
     # V2 (01/12/2026): os processos pagos no período, um por linha (tabela embaixo do PDF da comissão).
@@ -466,6 +477,9 @@ async def build(ctx: DashboardContext) -> dict:
         "opcoes_filtro": opcoes,
         # V2 (30/11/2026): a regra de comissão aplicada (linha "Regra aplicada" na tela e no PDF).
         "regra_comissao": info_regra(regra_comissao, descrever_regra(regra_comissao)),
+        # V2 (01/12/2026): já saíram do Peticionamento e ainda não foram protocoladas (agora, sem período);
+        # com `stats.represados`, os "Não protocolados" do gráfico Taxa de protocolados.
+        "aguardando_protocolo": get_aguardando_protocolo_peticionamento_lexpre(rows),
         "comissionamento_acoes": acoes_comissionadas,
         "rubricas_reunidas": reunidas,
         "fonte_indicadores": fonte_indicadores,

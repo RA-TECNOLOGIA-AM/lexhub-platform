@@ -306,3 +306,58 @@ def test_acoes_comissionadas_somam_a_comissao():
         total = sum(a["valor"] for a in acoes if a["funcionario"] == linha["funcionario"])
         assert total == linha["valor_comissao"]
     assert acoes[0]["data_protocolo"] == "2026-11-04"
+
+
+# --- Aguardando protocolo (os "Não protocolados" do gráfico Taxa de protocolados) ---
+
+
+def test_aguardando_protocolo():
+    from app.analyses.NG.peticionamento_lexpre import get_aguardando_protocolo
+
+    log = _Log()
+    em_andamento = {"STATUS_DEMANDA_ID": 9, "DATA_PROTOCOLO": None}
+    # Conta: no Protocolo agora; parada na Correção (passagem); chegou ao Protocolo e voltou (23, abaixo).
+    log.caminho(20, [(12, "Iasmim Mayara Gouveia", "2026-11-03T10:00:00"), (13, "Raimunda Moura", "2026-11-04T10:00:00")],
+                SETOR_ATUAL_ID=13, **em_andamento)
+    log.caminho(21, [(12, "Iasmim Mayara Gouveia", "2026-11-03T10:00:00"), (174, "Jaminie Santos", "2026-11-04T10:00:00")],
+                SETOR_ATUAL_ID=174, **em_andamento)
+    # Não conta: já protocolada (22); foi do Peticionamento direto para o Cancelamento (24); ainda no Peticionamento (25).
+    log.caminho(22, [(12, "Iasmim Mayara Gouveia", "2026-11-03T10:00:00"), (13, "Raimunda Moura", "2026-11-04T10:00:00")])
+    log.caminho(23, [
+        (12, "Iasmim Mayara Gouveia", "2026-11-03T10:00:00"),
+        (13, "Raimunda Moura", "2026-11-04T10:00:00"),
+        (11, "SIRLEIDY CORREA", "2026-11-05T10:00:00"),
+    ], SETOR_ATUAL_ID=11, **em_andamento)
+    NOMES[15] = "Cancelamento"
+    COMISSIONA[15] = None
+    log.caminho(24, [(12, "Iasmim Mayara Gouveia", "2026-11-03T10:00:00"), (15, "Fulano", "2026-11-04T10:00:00")],
+                SETOR_ATUAL_ID=15, **em_andamento)
+    log.caminho(25, [(12, "Iasmim Mayara Gouveia", "2026-11-03T10:00:00")], SETOR_ATUAL_ID=12, **em_andamento)
+    # 20 (no Protocolo), 21 (na Correção) e 23 (chegou ao Protocolo e voltou para o Org Doc).
+    assert get_aguardando_protocolo(log.rows) == 3
+
+
+def test_taxa_da_comissao_e_a_taxa_de_protocolados():
+    # 2 protocoladas no período ÷ (2 + 1 na fila + 1 que chegou ao Protocolo e não foi protocolada) = 50%.
+    linhas = get_comissionamento_por_funcionario(
+        [],
+        {},
+        [
+            {"ID_DEMANDA": 1, "FUNCIONARIO": "Ana Souza", "STATUS_DEMANDA_ID": 13, "PET_AUTO": False},
+            {"ID_DEMANDA": 2, "FUNCIONARIO": "Ana Souza", "STATUS_DEMANDA_ID": 13, "PET_AUTO": True},
+        ],
+        {},
+        {"Ana Souza": 2},
+        {"COMISSIONA": True, "PARAMETROS": {"massa": [{"min": 0, "valor": 1}]}},
+    )
+    assert linhas == []  # sem ação paga (lista de pagas vazia), nenhuma linha
+    pagas = [{"ID_DEMANDA": 1, "FUNCIONARIO": "Ana Souza", "STATUS_DEMANDA_ID": 13, "PET_AUTO": False}]
+    linhas = get_comissionamento_por_funcionario(
+        pagas,
+        {},
+        pagas + [{"ID_DEMANDA": 2, "FUNCIONARIO": "Ana Souza", "STATUS_DEMANDA_ID": 13, "PET_AUTO": True}],
+        {},
+        {"Ana Souza": 2},
+        {"COMISSIONA": True, "PARAMETROS": {"massa": [{"min": 0, "valor": 1}]}},
+    )
+    assert linhas[0]["taxa_resolvidos"] == 50.0
