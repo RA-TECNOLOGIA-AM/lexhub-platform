@@ -54,9 +54,15 @@ export function createProfileClient(supabase: SupabaseClient): ProfileClient {
             await removeOld(await call<string | null>('set_my_avatar', { p_path: null }))
         },
         avatarUrl: (path) => bucket().getPublicUrl(path).data.publicUrl,
-        // Aparência: api.set_my_appearance grava os 4 campos na linha de quem está logado.
-        async setMyAppearance({ mode, light, dark, accent }) {
-            await call<null>('set_my_appearance', { p_mode: mode, p_light: light, p_dark: dark, p_accent: accent })
+        // Aparência: api.set_my_appearance grava os 5 campos na linha de quem está logado.
+        async setMyAppearance({ mode, light, dark, accent, dismissed }) {
+            await call<null>('set_my_appearance', {
+                p_mode: mode,
+                p_light: light,
+                p_dark: dark,
+                p_accent: accent,
+                p_dismissed: dismissed ?? null,
+            })
         },
         // Senha: o status vem do banco (só um boolean); a troca é do Supabase Auth, e a auditoria é um trigger.
         getPasswordStatus: () => call<boolean>('my_password_status'),

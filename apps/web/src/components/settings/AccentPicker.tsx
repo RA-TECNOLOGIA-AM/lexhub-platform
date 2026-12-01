@@ -1,17 +1,24 @@
 import { useRef } from 'react'
-import { contrastWithWhite, isCustomAccent, isThemeAccent, THEME_ACCENTS } from '../../lib/themeEngine.ts'
+import { contrastRatio, isCustomAccent, isThemeAccent, THEME_ACCENTS } from '../../lib/themeEngine.ts'
 import { Icon } from '../ui/Icon.tsx'
 
 type AccentPickerProps = {
     accent: string | null // a escolha guardada ('tema' | id | '#rrggbb'; null = "Do tema")
     accentHex: string // a cor que vale agora (em "Do tema", a do tema ativo)
     themeAccentHex: string // a cor do tema ativo (pinta a bolinha "Do tema")
+    onAccentHex?: string // texto sobre o botão; padrão branco (o tema do mês usa texto escuro nos destaques claros)
     onChange: (accent: string) => void
 }
 
 // Módulo: Cor de destaque — "Do tema" + as cores prontas + "+" (qualquer cor, pelo seletor do navegador)
 // e a faixa com o nome e o hex da cor que vale. Cor livre clara demais ganha um aviso (não bloqueia).
-export function AccentPicker({ accent, accentHex, themeAccentHex, onChange }: AccentPickerProps) {
+export function AccentPicker({
+    accent,
+    accentHex,
+    themeAccentHex,
+    onAccentHex = '#ffffff',
+    onChange,
+}: AccentPickerProps) {
     const colorInput = useRef<HTMLInputElement>(null)
     const fromTheme = isThemeAccent(accent)
     const custom = isCustomAccent(accent)
@@ -20,7 +27,7 @@ export function AccentPicker({ accent, accentHex, themeAccentHex, onChange }: Ac
         : custom
           ? 'Personalizada'
           : (THEME_ACCENTS.find((a) => a.id === accent)?.name ?? 'Do tema')
-    const hardToRead = contrastWithWhite(accentHex) < 4.5
+    const hardToRead = contrastRatio(onAccentHex, accentHex) < 4.5
 
     return (
         <div className="settings-accent">

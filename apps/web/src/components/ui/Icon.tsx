@@ -344,6 +344,20 @@ const PATHS = {
             <path d="M14.5 14.5h2.5v2.5M20.5 14.5v.01M14.5 20.5h.01M17.5 20.5h3v-3" />
         </>
     ),
+    // Som ligado/desligado (música do desfile de Natal).
+    volume: (
+        <>
+            <path d="M11 5 6 9H3v6h3l5 4V5z" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+            <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+        </>
+    ),
+    'volume-off': (
+        <>
+            <path d="M11 5 6 9H3v6h3l5 4V5z" />
+            <path d="m16 9 6 6M22 9l-6 6" />
+        </>
+    ),
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof PATHS | 'moon'

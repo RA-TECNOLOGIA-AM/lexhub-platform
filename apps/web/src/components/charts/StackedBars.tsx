@@ -49,7 +49,7 @@ export function StackedBars({
                                     v > 0 ? (
                                         <span
                                             key={parts[k].label}
-                                            style={{ flexGrow: v, background: parts[k].color }}
+                                            style={{ flexGrow: v, backgroundColor: parts[k].color }}
                                         />
                                     ) : null,
                                 )}

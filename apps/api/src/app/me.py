@@ -50,6 +50,7 @@ class AppearanceRow:
     light: str | None = None  # id do tema claro (ex.: 'light-github'); None = Claro Padrão
     dark: str | None = None  # id do tema escuro (ex.: 'dark-dracula'); None = Escuro Padrão
     accent: str | None = None  # 'tema' | id de cor | '#rrggbb'; None = Do tema
+    dismissed: str | None = None  # evento dispensado ('natal-2026'): escolheu outro tema durante ele
 
 
 @dataclass(frozen=True)
@@ -77,6 +78,7 @@ class AppearanceOut(BaseModel):
     light: str | None
     dark: str | None
     accent: str | None
+    dismissed: str | None = None  # evento dispensado; None = o tema da data vale (padrão)
 
 
 class UserOut(BaseModel):
@@ -184,6 +186,7 @@ def build_me(
                 light=m.appearance.light,
                 dark=m.appearance.dark,
                 accent=m.appearance.accent,
+                dismissed=m.appearance.dismissed,
             ),
         ),
         org=org_out(current),
@@ -229,7 +232,7 @@ select o.id::text as id, o.slug, o.name,
               where mu.membership_id = m.id
               order by u.name) as offices,
        p.avatar_path,
-       p.theme_mode, p.theme_light, p.theme_dark, p.theme_accent
+       p.theme_mode, p.theme_light, p.theme_dark, p.theme_accent, p.theme_dismissed
   from app.memberships m
   join app.organizations o on o.id = m.org_id and o.active
   join app.roles r         on r.key = m.role_key
@@ -270,6 +273,7 @@ class PgMeRepo:
                         light=r["theme_light"],
                         dark=r["theme_dark"],
                         accent=r["theme_accent"],
+                        dismissed=r["theme_dismissed"],
                     ),
                 ),
             )

@@ -26,6 +26,9 @@ export type Appearance = {
     light: string | null
     dark: string | null
     accent: string | null
+    // Evento dispensado (ex.: 'natal-2026'): a pessoa escolheu outro tema durante ele. Só vale para essa
+    // ocorrência; a próxima data comemorativa volta a ser o padrão. Ausente/nulo = nenhum.
+    dismissed?: string | null
 }
 
 // units: as unidades que a pessoa vê nesta organização (o seletor lista cada organização seguida delas).

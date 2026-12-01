@@ -52,7 +52,7 @@ def test_admin_formato_completo(client, signer, me_repo):
             "teams": [],
             "offices": [],
             "avatar_path": None,
-            "appearance": {"mode": None, "light": None, "dark": None, "accent": None},
+            "appearance": {"mode": None, "light": None, "dark": None, "accent": None, "dismissed": None},
         },
         "org": {
             "slug": "lexgroup",
@@ -172,7 +172,7 @@ def test_aparencia_salva_na_conta(client, signer, me_repo):
         permissions=NENHUMA,
         units=(),
         appearance=AppearanceRow(
-            mode="dark", light="light-github", dark="dark-dracula", accent="azul"
+            mode="dark", light="light-github", dark="dark-dracula", accent="azul", dismissed="natal-2026"
         ),
     )
     me_repo.add(USER_ID, LEXGROUP, m)
@@ -182,6 +182,7 @@ def test_aparencia_salva_na_conta(client, signer, me_repo):
         "light": "light-github",
         "dark": "dark-dracula",
         "accent": "azul",
+        "dismissed": "natal-2026",
     }
 
 

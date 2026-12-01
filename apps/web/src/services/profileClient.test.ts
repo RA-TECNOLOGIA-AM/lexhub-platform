@@ -65,13 +65,18 @@ describe('createProfileClient', () => {
         expect(log.removed).toEqual(['u1/atual.webp'])
     })
 
-    it('salva a aparência numa chamada só, com os 4 campos', async () => {
+    it('salva a aparência numa chamada só, com os 5 campos (dismissed ausente vai como null)', async () => {
         const { client, log } = fake()
         await client.setMyAppearance({ mode: 'dark', light: null, dark: 'dark-nord', accent: '#2563eb' })
+        await client.setMyAppearance({ mode: null, light: null, dark: null, accent: null, dismissed: 'natal-2026' })
         expect(log.rpc).toEqual([
             {
                 fn: 'set_my_appearance',
-                args: { p_mode: 'dark', p_light: null, p_dark: 'dark-nord', p_accent: '#2563eb' },
+                args: { p_mode: 'dark', p_light: null, p_dark: 'dark-nord', p_accent: '#2563eb', p_dismissed: null },
+            },
+            {
+                fn: 'set_my_appearance',
+                args: { p_mode: null, p_light: null, p_dark: null, p_accent: null, p_dismissed: 'natal-2026' },
             },
         ])
     })

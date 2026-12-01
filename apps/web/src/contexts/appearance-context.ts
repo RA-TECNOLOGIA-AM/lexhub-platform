@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { ResolvedAppearance } from '../lib/appearance.ts'
+import type { SeasonId } from '../lib/seasons.ts'
 import type { Appearance, ThemeMode } from '../types/index.ts'
 
 export type AppearanceValue = {
@@ -8,6 +9,10 @@ export type AppearanceValue = {
     setMode(mode: ThemeMode): void
     setTheme(mode: ThemeMode, id: string): void // tema da galeria daquele modo
     setAccent(accent: string): void // 'tema' | id de cor pronta | '#rrggbb'
+    // Data comemorativa de hoje (mesmo se a pessoa dispensou); null = nenhuma. Tema/cor escolhidos durante
+    // ela dispensam só esta ocorrência; restoreSeason() volta ao tema da data.
+    season: SeasonId | null
+    restoreSeason(): void
     saveError: string | null // a tela mudou, mas a conta não gravou (aviso discreto)
 }
 

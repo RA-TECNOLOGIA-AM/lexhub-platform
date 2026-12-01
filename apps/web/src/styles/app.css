@@ -1597,6 +1597,124 @@ body:has(.export-dialog[open]) .app > .main {
     display: none;
 }
 
+/* Enfeite da data comemorativa na topbar (Tema do mês). */
+.season-ornament {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    color: var(--text-2);
+    font-size: var(--fs-md);
+    font-weight: 500;
+}
+.season-ornament svg {
+    width: 28px;
+    height: 28px;
+    display: block;
+}
+@media (max-width: 720px) {
+    .season-ornament-name {
+        display: none;
+    }
+}
+
+/* Desfile secreto do Natal (ChristmasParade): por cima da topbar, sem pegar cliques. */
+.xmas-parade {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+.xmas-sleigh {
+    position: absolute;
+    top: 4px;
+    left: -150px;
+    animation: xmas-fly 9s linear infinite;
+}
+.xmas-gift {
+    position: absolute;
+    bottom: 4px;
+    animation: xmas-hop 1.1s ease-in-out infinite;
+}
+/* Boneco de neve logo depois do nome da página (o .topbar-start já é flex). */
+:root[data-xmas] .topbar-start::after {
+    content: '';
+    flex-shrink: 0;
+    width: 22px;
+    height: 34px;
+    margin-left: 10px;
+    background: var(--xmas-snowman) center / contain no-repeat;
+}
+/* Neve na página toda. */
+.xmas-snow {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 50;
+}
+.xmas-flake {
+    position: absolute;
+    top: -20px;
+    color: #ffffff;
+    opacity: 0.85;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.25);
+    animation: xmas-fall linear infinite;
+}
+/* Botão da música do desfile: redondo, no canto, acima da neve. */
+.xmas-music-btn {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 51;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: var(--shadow-pop);
+    cursor: pointer;
+}
+.xmas-music-btn[aria-pressed='false'] {
+    color: var(--text-muted);
+}
+.xmas-music-btn:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+@keyframes xmas-fly {
+    to {
+        transform: translateX(calc(100vw + 200px));
+    }
+}
+@keyframes xmas-hop {
+    50% {
+        transform: translateY(-8px);
+    }
+}
+@keyframes xmas-fall {
+    to {
+        transform: translate(30px, calc(100vh + 40px));
+    }
+}
+/* Reduzir movimento: tudo parado e sem neve (o trenó fica à direita, antes dos botões). */
+@media (prefers-reduced-motion: reduce) {
+    .xmas-sleigh,
+    .xmas-gift {
+        animation: none;
+    }
+    .xmas-sleigh {
+        left: auto;
+        right: 35%;
+    }
+    .xmas-snow {
+        display: none;
+    }
+}
+
 /* Espaço da esquerda: nome da página atual (ex.: dashboard), cortado com "…" quando não cabe. */
 .topbar-start {
     display: flex;
@@ -4529,6 +4647,8 @@ button.stacked-row:hover {
 .stacked-track > span {
     flex-basis: 0;
     min-width: 2px;
+    /* Brilho por cima da cor da parte (que vem em background-color), como o degradê das colunas. */
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.24));
 }
 .stacked-values {
     display: flex;
@@ -5030,7 +5150,11 @@ button.at-name:hover {
     inset: 0 auto 0 0;
     width: var(--w);
     border-radius: inherit;
-    background: linear-gradient(90deg, color-mix(in srgb, var(--chart-brand) 80%, black), var(--chart-brand));
+    background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--chart-brand) 80%, black),
+        var(--chart-brand-light, var(--chart-brand))
+    );
     animation: ma-encher 1.2s cubic-bezier(0.33, 1, 0.68, 1);
 }
 .ma-marco {
@@ -5273,7 +5397,11 @@ button.at-name:hover {
     inset: 0 auto 0 0;
     width: var(--w);
     border-radius: inherit;
-    background: linear-gradient(90deg, color-mix(in srgb, var(--chart-brand) 80%, black), var(--chart-brand));
+    background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--chart-brand) 80%, black),
+        var(--chart-brand-light, var(--chart-brand))
+    );
 }
 .ritmo-marca {
     position: absolute;
@@ -7223,7 +7351,12 @@ body {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg, var(--chart-brand), color-mix(in srgb, var(--chart-brand) 55%, #ffd34d));
+    /* --chart-brand-light: a ponta acesa que o Tema do mês escreve (sem ela, o degradê de sempre). */
+    background: linear-gradient(
+        90deg,
+        var(--chart-brand),
+        var(--chart-brand-light, color-mix(in srgb, var(--chart-brand) 55%, #ffd34d))
+    );
 }
 .tk-trilho.verde span {
     background: linear-gradient(90deg, var(--ok-dot), color-mix(in srgb, var(--ok-dot) 60%, #2dd4bf));
@@ -8428,7 +8561,11 @@ body {
     top: 0;
     bottom: 0;
     border-radius: 3px;
-    background: linear-gradient(90deg, color-mix(in srgb, var(--chart-1) 70%, transparent), var(--chart-1));
+    background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--chart-1) 70%, transparent),
+        var(--chart-brand-light, var(--chart-1))
+    );
 }
 .pv-faixa-p50 {
     position: absolute;
@@ -9143,7 +9280,11 @@ span.profile-btn {
 .cp-sub-barra {
     height: 14px;
     border-radius: var(--r-sm);
-    background: linear-gradient(90deg, color-mix(in srgb, var(--chart-brand) 85%, #000), var(--chart-brand));
+    background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--chart-brand) 85%, #000),
+        var(--chart-brand-light, var(--chart-brand))
+    );
 }
 .cp-sub-qtd {
     font-size: var(--fs-xs);

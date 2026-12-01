@@ -1,0 +1,48 @@
+/* Faixa de Natal do hub (NatalLetreiro.tsx): o letreiro da faixa do guia (GuiaLetreiro.css), nas cores da data
+   (destaque do tema do Natal por cima da superfície). */
+.hub-natal {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    padding: 9px 0;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    border-radius: var(--r-lg);
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    color: var(--text);
+}
+.hub-natal-letreiro {
+    display: inline-flex;
+    width: max-content;
+    padding-left: 100%;
+    white-space: nowrap;
+    animation: hub-natal-letreiro var(--dur, 22s) linear infinite;
+}
+.hub-natal-letreiro > span {
+    padding: 0 32px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+.hub-natal:hover .hub-natal-letreiro {
+    animation-play-state: paused;
+}
+@keyframes hub-natal-letreiro {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(-100%);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hub-natal-letreiro {
+        display: block;
+        width: auto;
+        padding: 0 16px;
+        white-space: normal;
+        animation: none;
+    }
+    .hub-natal-letreiro > span {
+        padding: 0;
+    }
+}
