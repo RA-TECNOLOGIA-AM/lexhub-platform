@@ -10,7 +10,7 @@
 # nem área de atuação usados no dashboard antigo — por ora só as métricas que dá para
 # calcular com o que existe hoje no banco.
 
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 from collections import defaultdict
 from datetime import date, datetime
 from decimal import Decimal
@@ -76,30 +76,34 @@ def build_mapa_rubricas_reunidas(demanda_rubrica_reunida: List[Dict[str, Any]]) 
     return dict(mapa)
 
 
-def build_mapa_valor_rubrica_associada(demanda_rubrica_reunida: List[Dict[str, Any]]) -> Dict[str, float]:
+def build_mapa_valor_rubrica_associada(demanda_rubrica_reunida: List[Dict[str, Any]]) -> Dict[Tuple[Any, str], float]:
     """
-    Monta o mapa ``nome_associada -> VALOR_AM da própria associada`` a partir de
-    ``public.demanda_rubrica_reunida`` (query "demanda_rubrica_reunida_lexpre_NG").
+    Monta o mapa ``(demanda_id, nome_associada) -> VALOR_AM da própria associada`` a
+    partir de ``public.demanda_rubrica_reunida`` (query "demanda_rubrica_reunida_lexpre_NG").
 
     Usado para o cálculo de comissão (VALOR_AM) por componente de rubrica
     "reunida": o pacote em si normalmente não tem valor cadastrado (quem carrega
-    a comissão são os componentes) — ver `_valor_am_por_componente`. O VALOR_AM é
-    um atributo da rubrica associada em si (não muda por demanda), então repetir o
-    nome em várias demandas apenas sobrescreve com o mesmo valor.
+    a comissão são os componentes) — ver `_valor_am_por_componente`.
+
+    Chaveado pela DEMANDA, não só pelo nome (corrigido em 01/12/2026): o mesmo nome
+    existe em várias rubricas, uma por operação/escritório, com valores diferentes
+    (ex.: SEGURO id 53 NGAM R$1,00 e id 711 LAAM R$5,00). Chaveado só pelo nome, a
+    última linha da query vencia para todos os escritórios, e o SEGURO do LAAM saía
+    a R$1,00.
     """
-    mapa: Dict[str, float] = {}
+    mapa: Dict[Tuple[Any, str], float] = {}
     for row in demanda_rubrica_reunida or []:
         nome = row.get("RUBRICA_ASSOCIADA_NOME")
         if not nome:
             continue
-        mapa[str(nome)] = _converter_valor(row.get("RUBRICA_ASSOCIADA_VALOR_AM"))
+        mapa[(row.get("DEMANDA_ID"), str(nome))] = _converter_valor(row.get("RUBRICA_ASSOCIADA_VALOR_AM"))
     return mapa
 
 
 def _valor_am_por_componente(
     row: Dict[str, Any],
     nome_componente: str,
-    mapa_valor_associada: Optional[Dict[str, float]],
+    mapa_valor_associada: Optional[Dict[Tuple[Any, str], float]],
 ) -> float:
     """
     VALOR_AM (comissão) de um componente expandido de `_expandir_ids_para_contagem`.
@@ -113,8 +117,9 @@ def _valor_am_por_componente(
     """
     if nome_componente == str(row.get("RUBRICA") or "Sem rubrica"):
         return _converter_valor(row.get("VALOR_AM"))
-    if mapa_valor_associada and nome_componente in mapa_valor_associada:
-        return mapa_valor_associada[nome_componente]
+    chave = (row.get("ID_DEMANDA"), nome_componente)
+    if mapa_valor_associada and chave in mapa_valor_associada:
+        return mapa_valor_associada[chave]
     return _converter_valor(row.get("VALOR_AM"))
 
 
