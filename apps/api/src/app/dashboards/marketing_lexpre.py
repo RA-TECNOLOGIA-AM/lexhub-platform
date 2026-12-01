@@ -112,6 +112,38 @@ QUERIES = (
     "demanda_rubrica_reunida_lexpre_NG",
     "log_setor_demanda_lexpre_NG",
 )
+# Novo na V2 (30/11/2026): o telefone do cliente no relatório de Leads, logo depois do nome. Só no relatório (não
+# entra no aquecedor do cache): app/source_queries.py, "contatos_cliente_lexpre".
+QUERY_CONTATOS = "contatos_cliente_lexpre"
+CAMPOS_TELEFONE = {"telefone": "Telefone", "outros_telefones": "Outros telefones"}
+
+
+def _com_telefone(campos: dict[str, str]) -> dict[str, str]:
+    """Os campos do relatório de Leads com os de telefone logo depois do nome do cliente."""
+    novo: dict[str, str] = {}
+    for slug, rotulo in campos.items():
+        novo[slug] = rotulo
+        if slug == "cliente":
+            novo.update(CAMPOS_TELEFONE)
+    return novo
+
+
+CAMPOS_LEADS = _com_telefone(CAMPOS_EXPORT_MARKETING_LEXPRE)
+
+
+def com_telefones(linhas: list[dict[str, Any]], contatos: list[dict[str, Any]], chave: str) -> list[dict[str, Any]]:
+    """As linhas do relatório com o telefone do cliente do atendimento (`id_action`). `contatos`: uma linha por
+    atendimento, com a chave do banco (`chave`), TELEFONE e OUTROS_TELEFONES. O 2º igual ao 1º não se repete."""
+    por = {c.get(chave): c for c in contatos}
+    for linha in linhas:
+        c = por.get(linha.get("id_action"), {})
+        tel = c.get("TELEFONE")
+        outros = c.get("OUTROS_TELEFONES")
+        linha["telefone"] = tel or outros
+        linha["outros_telefones"] = outros if tel and outros and outros != tel else None
+    return linhas
+
+
 # public.escritorio (lexpre): 3 = LARJ (o Marketing do RJ é novo na V2).
 ESCRITORIO_LARJ = 3
 
@@ -307,8 +339,9 @@ async def build(ctx: DashboardContext) -> dict[str, Any]:
 
 
 async def export_leads(ctx: DashboardContext) -> list[dict[str, Any]]:
-    """v1: _linhas_leads_marketing_lexpre — uma linha por lead do período, com o drill-down da página."""
-    return get_linhas_export_marketing_lexpre(
+    """v1: _linhas_leads_marketing_lexpre — uma linha por lead do período, com o drill-down da página.
+    V2: + o telefone do cliente (com_telefones)."""
+    linhas = get_linhas_export_marketing_lexpre(
         await ctx.source.fetch("comercial_lexpre_NG"),
         await ctx.source.fetch("perfil_clientes_lexpre"),
         await ctx.source.fetch("log_setor_demanda_lexpre_NG"),
@@ -320,6 +353,7 @@ async def export_leads(ctx: DashboardContext) -> list[dict[str, Any]]:
         selection_pairs(ctx.filters),
         int(ctx.unit_ref),
     )
+    return com_telefones(linhas, await ctx.source.fetch(QUERY_CONTATOS), "ATENDIMENTO")
 
 
 # Detalhamento da aba Facebook Ads: na v1, as dimensões marcadas entre as colunas. Valor -> dimensões.
@@ -365,8 +399,8 @@ MODULE = DashboardModule(
     meta_ads=True,
     filters=dict.fromkeys(FILTROS, str),
     export=ExportSpec(
-        fields={slug: slug for slug in CAMPOS_EXPORT_MARKETING_LEXPRE},
-        labels=CAMPOS_EXPORT_MARKETING_LEXPRE,
+        fields={slug: slug for slug in CAMPOS_LEADS},
+        labels=CAMPOS_LEADS,
         sheet_name="Leads",
         rows=export_leads,
         title="Leads",

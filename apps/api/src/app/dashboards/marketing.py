@@ -119,7 +119,9 @@ async def build(ctx: DashboardContext) -> dict:
 
 BASE_NG = "Banco NG"
 BASE_LEXPRE = "LexPre"
-CAMPOS_LEADS = {"base": "Base", **marketing_lexpre.CAMPOS_EXPORT_MARKETING_LEXPRE}
+CAMPOS_LEADS = {"base": "Base", **marketing_lexpre.CAMPOS_LEADS}
+# Novo na V2: o telefone do cliente (app/source_queries.py, "contatos_cliente_NG"; só no relatório).
+QUERY_CONTATOS_NG = "contatos_cliente_NG"
 
 
 def _data(v: Any) -> Any:
@@ -243,6 +245,7 @@ async def export_leads(ctx: DashboardContext) -> list[dict[str, Any]]:
         await ctx.source.fetch("Analise_thiago"),
         pares,
     )
+    linhas = marketing_lexpre.com_telefones(linhas, await ctx.source.fetch(QUERY_CONTATOS_NG), "ID_ACTION")
     lexpre_ctx, _ = contexto_lexpre(ctx)
     if lexpre_ctx is not None:
         try:

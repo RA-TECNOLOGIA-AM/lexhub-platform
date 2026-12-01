@@ -1,4 +1,4 @@
-import { COL_FUNCIONARIO } from '../../../lib/commissionReport.ts'
+import { COL_FUNCIONARIO, regraAplicada } from '../../../lib/commissionReport.ts'
 import { fmt } from '../../../lib/format.ts'
 import { dataClient } from '../../../services/client.ts'
 import type { PendenciasResponse } from '../../../types/index.ts'
@@ -26,5 +26,6 @@ export const pendenciasLexpre: DashboardModule<PendenciasResponse> = {
         ],
         rows: data.comissionamento_pendencias_por_funcionario ?? [],
         sortBy: 'comissao',
+        rule: regraAplicada(data.regra_comissao),
     }),
 }

@@ -29,7 +29,10 @@
 # (fonte: `public.audit_log`, evento "demanda.cancelada") e
 # `get_comissao_com_fm_liquida`.
 from typing import Any, Dict, List, Optional, Tuple
+
+from app.analyses.common import comissao_regra  # V2: regras de comissão do LexPre (public.comissao_regra)
 from datetime import date
+from decimal import Decimal
 from collections import defaultdict
 
 from app.analyses.NG.comercial_lexpre import (
@@ -56,6 +59,7 @@ def get_comissao_base(
     to_date: Optional[date] = None,
     mapa_reunidas: Optional[Dict[int, List[str]]] = None,
     mapa_valor_associada: Optional[Dict[str, float]] = None,
+    regra: Optional[Dict[str, Any]] = None,
 ) -> float:
     """
     Comissão base = soma do VALOR_AM das ações fechadas no período — mesmo recorte de
@@ -63,6 +67,8 @@ def get_comissao_base(
     assinados, por DATA_ASSINATURA), expandida por rubrica reunida (cada componente
     usa seu próprio VALOR_AM, não o do pacote — ver `_valor_am_por_componente`).
     """
+    if not comissao_regra.comissiona(regra):
+        return 0.0  # setor marcado como "não comissiona" no LexPre (30/11/2026)
     total = 0.0
     for row in rows or []:
         if not _is_assinado(row):
@@ -83,30 +89,70 @@ def get_comissao_base(
     return round(total, 2)
 
 
-def get_fator_multiplicador_para_atingido(atingido: float) -> float:
+def get_fator_multiplicador_para_atingido(atingido: float, regra: Optional[Dict[str, Any]] = None) -> float:
     """
     FM (1,0 a 4,0) a partir do valor de causa protocolado (atingido) — mesma escada
     do dashboard Comercial NG legado.
 
     Começa a contar a partir de R$2,5M em valor de causa protocolado, e trava em 4.0
     a partir de R$4M.
+
+    Desde 30/11/2026 a escada vem só da ``regra`` do Comercial (public.comissao_regra, tipo
+    pool_fm: ``fm_inicio``, ``fm_teto``, ``fm_divisor`` e ``fm_abaixo``; os valores acima
+    são os cadastrados hoje). Sem regra, FM 0 (comissão não calculada). A escada fixa de
+    antes fica guardada aqui, comentada, para uso futuro:
+
+        # if a > 4_000_000:
+        #     return 4.0
+        # if 2_500_000 <= a <= 4_000_000:
+        #     return a / 1_000_000
+        # return 1.0
     """
+    if regra is None:
+        return 0.0
+    inicio = float(comissao_regra.parametro(regra, "fm_inicio", 0))
+    teto = float(comissao_regra.parametro(regra, "fm_teto", 0))
+    divisor = float(comissao_regra.parametro(regra, "fm_divisor", 0))
+    abaixo = float(comissao_regra.parametro(regra, "fm_abaixo", 0))
+    if divisor <= 0:
+        return 0.0
     a = float(atingido or 0.0)
-    if a > 4_000_000:
-        return 4.0
-    if 2_500_000 <= a <= 4_000_000:
-        return a / 1_000_000
-    return 1.0
+    if a > teto:
+        return teto / divisor
+    if inicio <= a <= teto:
+        return a / divisor
+    return abaixo
+
+
+def descrever_regra(regra: Optional[Dict[str, Any]] = None) -> str:
+    """Resumo dos valores que a comissão usa com esta regra (linha "Regra aplicada")."""
+    if regra is None:
+        return comissao_regra.SEM_REGRA
+    numero = comissao_regra.numero
+    inicio = comissao_regra.parametro(regra, "fm_inicio", 0)
+    teto = comissao_regra.parametro(regra, "fm_teto", 0)
+    divisor = comissao_regra.parametro(regra, "fm_divisor", 1)
+    abaixo = comissao_regra.parametro(regra, "fm_abaixo", 0)
+    ufs_pb = comissao_regra.parametro(regra, "ufs_pb", [])
+    desconto = comissao_regra.parametro(regra, "desconto_cancelamento_tardio", True) is not False
+    fatia_pb = f"Fatia PB: {', '.join(map(str, ufs_pb))}" if isinstance(ufs_pb, list) and ufs_pb else "Sem fatia PB"
+    return (
+        f"FM {numero(abaixo)} abaixo de R$ {numero(inicio)}; de R$ {numero(inicio)} a R$ {numero(teto)}, "
+        f"FM = valor de causa protocolado ÷ {numero(divisor)}; acima, FM "
+        f"{numero(comissao_regra.decimal(teto, Decimal(4_000_000)) / comissao_regra.decimal(divisor, Decimal(1_000_000)))}. "
+        f"{fatia_pb}. Desconto por cancelamento tardio: {'sim' if desconto else 'não'}."
+    )
 
 
 def get_fator_multiplicador(
     rows: List[Dict[str, Any]],
     from_date: Optional[date] = None,
     to_date: Optional[date] = None,
+    regra: Optional[Dict[str, Any]] = None,
 ) -> float:
     """FM baseado no valor de causa protocolado no período — mesma fonte do card "Valor de Causa Protocolado"."""
     atingido = get_valor_causa_protocolado(rows, from_date, to_date)
-    return get_fator_multiplicador_para_atingido(atingido)
+    return get_fator_multiplicador_para_atingido(atingido, regra)
 
 
 def _get_valor_por_estado(
@@ -154,10 +200,11 @@ def get_comissao_com_fm(
     to_date: Optional[date] = None,
     mapa_reunidas: Optional[Dict[int, List[str]]] = None,
     mapa_valor_associada: Optional[Dict[str, float]] = None,
+    regra: Optional[Dict[str, Any]] = None,
 ) -> float:
     """Pool de comissão após o fator: COMISSAO_BASE (período) × FATOR_MULTIPLICADOR (valor de causa protocolado)."""
-    fm = get_fator_multiplicador(rows, from_date, to_date)
-    base = get_comissao_base(rows, from_date, to_date, mapa_reunidas, mapa_valor_associada)
+    fm = get_fator_multiplicador(rows, from_date, to_date, regra)
+    base = get_comissao_base(rows, from_date, to_date, mapa_reunidas, mapa_valor_associada, regra)
     return round(fm * base, 2)
 
 
@@ -218,6 +265,7 @@ def _itens_desconto_cancelamento(
     to_date: Optional[date] = None,
     mapa_reunidas: Optional[Dict[int, List[str]]] = None,
     mapa_valor_associada: Optional[Dict[str, float]] = None,
+    regra: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Cada matéria que entra no desconto de cancelamento tardio: demanda assinada antes
@@ -225,6 +273,12 @@ def _itens_desconto_cancelamento(
     linha por componente (o VALOR_AM é o da associada). Sem período, lista vazia.
     """
     if not from_date or not to_date:
+        return []
+    # Regra do LexPre (30/11/2026): sem desconto quando o setor não comissiona ou quando
+    # `desconto_cancelamento_tardio` está desligado.
+    if not comissao_regra.comissiona(regra):
+        return []
+    if comissao_regra.parametro(regra, "desconto_cancelamento_tardio", True) is False:
         return []
 
     por_demanda: Dict[Any, Dict[str, Any]] = {}
@@ -269,6 +323,7 @@ def _desconto_cancelamentos_por_atendente(
     to_date: Optional[date] = None,
     mapa_reunidas: Optional[Dict[int, List[str]]] = None,
     mapa_valor_associada: Optional[Dict[str, float]] = None,
+    regra: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, float]:
     """
     Desconto de comissão por cancelamento tardio (ver `get_desconto_cancelamentos_periodo_anterior`),
@@ -280,7 +335,7 @@ def _desconto_cancelamentos_por_atendente(
     """
     resultado: Dict[str, float] = defaultdict(float)
     for item in _itens_desconto_cancelamento(
-        rows, cancelamentos, from_date, to_date, mapa_reunidas, mapa_valor_associada
+        rows, cancelamentos, from_date, to_date, mapa_reunidas, mapa_valor_associada, regra
     ):
         resultado[item["atendente"]] += item["desconto"]
     return {nome: round(valor, 2) for nome, valor in resultado.items()}
@@ -293,6 +348,7 @@ def listar_demandas_canceladas_desconto(
     to_date: Optional[date] = None,
     mapa_reunidas: Optional[Dict[int, List[str]]] = None,
     mapa_valor_associada: Optional[Dict[str, float]] = None,
+    regra: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, Any]]:
     """
     As mesmas matérias de `_desconto_cancelamentos_por_atendente`, uma linha cada, para o
@@ -309,7 +365,7 @@ def listar_demandas_canceladas_desconto(
             "desconto": round(float(item["desconto"]), 2),
         }
         for item in _itens_desconto_cancelamento(
-            rows, cancelamentos, from_date, to_date, mapa_reunidas, mapa_valor_associada
+            rows, cancelamentos, from_date, to_date, mapa_reunidas, mapa_valor_associada, regra
         )
     ]
     linhas.sort(key=lambda x: (x["data_cancelamento"], x["atendente"], x["materia"], x["cliente"]))
@@ -323,6 +379,7 @@ def get_desconto_cancelamentos_periodo_anterior(
     to_date: Optional[date] = None,
     mapa_reunidas: Optional[Dict[int, List[str]]] = None,
     mapa_valor_associada: Optional[Dict[str, float]] = None,
+    regra: Optional[Dict[str, Any]] = None,
 ) -> float:
     """
     Desconto de comissão por cancelamento tardio: soma o VALOR_AM de demandas cuja
@@ -339,7 +396,7 @@ def get_desconto_cancelamentos_periodo_anterior(
     desconto).
     """
     por_atendente = _desconto_cancelamentos_por_atendente(
-        rows, cancelamentos, from_date, to_date, mapa_reunidas, mapa_valor_associada
+        rows, cancelamentos, from_date, to_date, mapa_reunidas, mapa_valor_associada, regra
     )
     return round(sum(por_atendente.values()), 2)
 
@@ -351,6 +408,7 @@ def get_comissao_com_fm_liquida(
     to_date: Optional[date] = None,
     mapa_reunidas: Optional[Dict[int, List[str]]] = None,
     mapa_valor_associada: Optional[Dict[str, float]] = None,
+    regra: Optional[Dict[str, Any]] = None,
 ) -> float:
     """
     `get_comissao_com_fm` já líquida do desconto de cancelamentos tardios (ver
@@ -358,9 +416,9 @@ def get_comissao_com_fm_liquida(
     recebido pela demanda, subtraído DEPOIS do FM (não deve sofrer o FM do período
     atual, que pode ser diferente do FM vigente quando a comissão foi paga de fato).
     """
-    bruta = get_comissao_com_fm(rows, from_date, to_date, mapa_reunidas, mapa_valor_associada)
+    bruta = get_comissao_com_fm(rows, from_date, to_date, mapa_reunidas, mapa_valor_associada, regra)
     desconto = get_desconto_cancelamentos_periodo_anterior(
-        rows, cancelamentos, from_date, to_date, mapa_reunidas, mapa_valor_associada
+        rows, cancelamentos, from_date, to_date, mapa_reunidas, mapa_valor_associada, regra
     )
     return round(bruta - desconto, 2)
 
@@ -372,6 +430,7 @@ def get_comissionamento_por_atendente(
     to_date: Optional[date] = None,
     mapa_reunidas: Optional[Dict[int, List[str]]] = None,
     mapa_valor_associada: Optional[Dict[str, float]] = None,
+    regra: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Relatório por atendente — réplica de
@@ -415,22 +474,22 @@ def get_comissionamento_por_atendente(
             por_atendente[nome]["acoes"] += 1
             por_atendente[nome]["comissao_base"] += _valor_am_por_componente(row, componente, mapa_valor_associada)
 
-    pool = get_comissao_com_fm(rows, from_date, to_date, mapa_reunidas, mapa_valor_associada)
-    _, prop_pb_total = get_proporcionais_am_pa_pb_sobre_comissao_com_fm(rows, pool, from_date, to_date)
+    pool = get_comissao_com_fm(rows, from_date, to_date, mapa_reunidas, mapa_valor_associada, regra)
+    _, prop_pb_total = get_proporcionais_am_pa_pb_sobre_comissao_com_fm(rows, pool, from_date, to_date, regra)
     prop_pb_total = float(prop_pb_total or 0.0)
     frac_pb = (prop_pb_total / pool) if pool > 0 else 0.0
 
     valor_causa_por_atendente = get_valor_causa_protocolado_por_atendente(rows, from_date, to_date)
     desconto_por_atendente = _desconto_cancelamentos_por_atendente(
-        rows, cancelamentos, from_date, to_date, mapa_reunidas, mapa_valor_associada
+        rows, cancelamentos, from_date, to_date, mapa_reunidas, mapa_valor_associada, regra
     )
 
     linhas: List[Dict[str, Any]] = []
     for atendente, agg in por_atendente.items():
-        cb = round(float(agg["comissao_base"]), 2)
+        cb = round(float(agg["comissao_base"]), 2) if comissao_regra.comissiona(regra) else 0.0
         n_acoes = int(agg["acoes"])
         atingido_att = float(valor_causa_por_atendente.get(atendente, 0.0) or 0.0)
-        fm_att = float(get_fator_multiplicador_para_atingido(atingido_att))
+        fm_att = float(get_fator_multiplicador_para_atingido(atingido_att, regra))
         valor_fm = round(fm_att, 2)
         comissao_com_fm = round(cb * fm_att, 2)
         proporcional_pb = round(comissao_com_fm * frac_pb, 2)
@@ -455,12 +514,17 @@ def get_proporcionais_am_pa_pb_sobre_comissao_com_fm(
     comissao_com_fm: float,
     from_date: Optional[date] = None,
     to_date: Optional[date] = None,
+    regra: Optional[Dict[str, Any]] = None,
 ) -> Tuple[float, float]:
     """
     Reparte o pool `comissao_com_fm` entre os cartões AM/PA e PB com soma exata ao
     total — mesma lógica do dashboard Comercial NG legado. A fatia de PB é
     proporcional ao valor de causa protocolado na PB sobre o valor de causa total do
     período; AM/PA absorve o restante do pool (demais UFs).
+
+    Desde 30/11/2026 as UFs da fatia PB vêm só da ``regra`` do Comercial (``ufs_pb``; antes
+    era fixo ``{"PB"}``). Lista vazia, ou sem regra = o escritório não separa PB (tudo fica
+    em AM/PA).
     """
     pool = float(comissao_com_fm or 0.0)
     if pool <= 0:
@@ -469,7 +533,10 @@ def get_proporcionais_am_pa_pb_sobre_comissao_com_fm(
     if valor_total <= 0:
         return round(pool, 2), 0.0
 
-    v_pb = _get_valor_por_estado(rows, {"PB"}, from_date, to_date)
+    ufs_pb = comissao_regra.parametro(regra, "ufs_pb", [])
+    if not isinstance(ufs_pb, list) or not ufs_pb:
+        return round(pool, 2), 0.0
+    v_pb = _get_valor_por_estado(rows, set(ufs_pb), from_date, to_date)
     proporcional_pb = round((v_pb / valor_total) * pool, 2)
     proporcional_pb = max(0.0, min(proporcional_pb, pool))
     proporcional_am_pa = round(pool - proporcional_pb, 2)

@@ -8,6 +8,8 @@ from app.analyses.NG.comissao_lexpre import (
 
 DE = date(2026, 11, 1)
 ATE = date(2026, 11, 24)
+# Regra do Comercial no LexPre (public.comissao_regra): sem ela a comissão não é calculada.
+REGRA = {"COMISSIONA": True, "PARAMETROS": {"desconto_cancelamento_tardio": True}}
 
 
 def demanda(id_demanda, rubrica, valor, assinatura="2026-10-15", atendente="Isabelle Souza", cliente="Maria Lima", reunida=False):
@@ -44,7 +46,7 @@ def test_lista_materia_dia_e_atendente_das_canceladas_que_geram_desconto():
         cancelada(2, "2026-11-12"),
         cancelada(3, "2026-12-01"),  # cancelada depois do período
     ]
-    lista = listar_demandas_canceladas_desconto(rows, cancelamentos, DE, ATE)
+    lista = listar_demandas_canceladas_desconto(rows, cancelamentos, DE, ATE, regra=REGRA)
     assert lista == [
         {
             "atendente": "Isabelle",
@@ -55,7 +57,7 @@ def test_lista_materia_dia_e_atendente_das_canceladas_que_geram_desconto():
             "desconto": 13.0,
         }
     ]
-    assert get_desconto_cancelamentos_periodo_anterior(rows, cancelamentos, DE, ATE) == 13.0
+    assert get_desconto_cancelamentos_periodo_anterior(rows, cancelamentos, DE, ATE, regra=REGRA) == 13.0
 
 
 def test_pacote_reunido_vira_uma_linha_por_materia():
@@ -67,6 +69,7 @@ def test_pacote_reunido_vira_uma_linha_por_materia():
         ATE,
         mapa_reunidas={10: ["SEGURO", "CESTA"]},
         mapa_valor_associada={"SEGURO": 1.0, "CESTA": 3.0},
+        regra=REGRA,
     )
     assert [(l["materia"], l["desconto"], l["atendente"]) for l in lista] == [
         ("CESTA", 3.0, "Ana"),
@@ -79,15 +82,23 @@ def test_pacote_reunido_vira_uma_linha_por_materia():
         ATE,
         mapa_reunidas={10: ["SEGURO", "CESTA"]},
         mapa_valor_associada={"SEGURO": 1.0, "CESTA": 3.0},
+        regra=REGRA,
     )
 
 
 def test_sem_motivo_cadastrado_fica_em_branco():
     rows = [demanda(1, "MORA", 13)]
-    lista = listar_demandas_canceladas_desconto(rows, [cancelada(1, "2026-11-10", motivo="")], DE, ATE)
+    lista = listar_demandas_canceladas_desconto(
+        rows, [cancelada(1, "2026-11-10", motivo="")], DE, ATE, regra=REGRA
+    )
     assert lista[0]["motivo"] == "—"
 
 
 def test_sem_periodo_nao_lista():
     rows = [demanda(1, "MORA", 13)]
-    assert listar_demandas_canceladas_desconto(rows, [cancelada(1, "2026-11-10")], None, None) == []
+    assert listar_demandas_canceladas_desconto(rows, [cancelada(1, "2026-11-10")], None, None, regra=REGRA) == []
+
+
+def test_sem_regra_nao_ha_desconto():
+    rows = [demanda(1, "CESTA", "3")]
+    assert listar_demandas_canceladas_desconto(rows, [cancelada(1, "2026-11-10")], DE, ATE) == []

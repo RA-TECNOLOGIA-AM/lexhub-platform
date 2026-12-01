@@ -45,8 +45,8 @@
 # banco `ng`) — ações de Massa (R$0,50/1,50/3,00) e ESPECÍFICA (R$7/13/20) por
 # faixa de "taxa de resolução" do funcionário (peticionados / (peticionados +
 # represados) no recorte GERAL, sem filtro de matéria). ESPECÍFICA é identificada
-# pela rubrica "ESPECÍFICA" ou pela operação (rubricas.operacao_id) "Administrativo"
-# (public.operacao.id = 2 no lexpre) — mesmo critério usado em comercial_lexpre.py.
+# pela área de atuação ADMINISTRATIVO ou pela lista de rubricas da regra do setor em
+# public.comissao_regra (ajuste de 30/11/2026 — ver `_elegivel_tabela_especifica`).
 # Ajuste de 04/09/2026 (mesmo critério de org_doc_lexpre.py): o numerador da taxa
 # de resolução só conta demandas que de fato chegaram a ser protocoladas (status
 # Aguardando Despacho Inicial), não qualquer demanda "peticionada" (destino
@@ -60,12 +60,19 @@
 # Peticionamento (ver `_filter_saidas_by_protocolo_date_range`). A TAXA de
 # resolução (que define a faixa de preço) continua ancorada na data de saída,
 # sem mudança.
+# Ajuste de 30/11/2026 (pedido do usuário): o destino de uma saída passa a ser o
+# próximo setor que COMISSIONA (public.comissao_regra) — setores de passagem como
+# Correção (LAAM) e High Ticket são pulados. Antes, Peticionamento → Correção →
+# Protocolo não contava para quem confeccionou (a saída ia para a Correção). Demanda
+# parada num setor de passagem não é peticionada nem represada até seguir adiante.
+# Ver `_destino_efetivo`.
 
 from typing import Any, Dict, List, Optional, Union
 from collections import defaultdict
 from datetime import date, datetime
 from decimal import Decimal
 
+from app.analyses.common import comissao_regra  # V2: regras de comissão do LexPre (public.comissao_regra)
 from app.analyses.common import textos  # V2: nomes e rótulos de texto num módulo só
 from app.analyses.common import conversao  # V2: conversões dos valores do banco num módulo só
 from app.analyses.common import periodo  # V2: período e variação vs período anterior num módulo só
@@ -95,6 +102,24 @@ SETOR_PENDENCIAS_IDS = {2, 10, 161}
 SETOR_ORG_DOC_IDS = {3, 11, 155}
 SETOR_PETICIONAMENTO_IDS = {4, 12, 157}
 SETOR_PROTOCOLO_IDS = {5, 13, 158}
+SETOR_COMERCIAL_IDS = {1, 154, 162}
+
+# Setores de passagem (30/11/2026, pedido do usuário): depois do Peticionamento a
+# demanda pode passar por setores que NÃO comissionam (ex.: Correção no LAAM, High
+# Ticket para causas acima de R$ 50 mil) antes de chegar ao Protocolo. Esses setores
+# são pulados: o destino que vale é o próximo setor que comissiona — se for o
+# Protocolo, a peça conta para quem a fez no Peticionamento. Quem comissiona vem de
+# public.comissao_regra (coluna SETOR_COMISSIONA do log); evento sem essa informação
+# (setor sem regra ou cache anterior à coluna) cai nesta lista fixa.
+SETORES_COMISSIONAM_PADRAO = (
+    SETOR_COMERCIAL_IDS
+    | SETOR_PENDENCIAS_IDS
+    | SETOR_ORG_DOC_IDS
+    | SETOR_PETICIONAMENTO_IDS
+    | SETOR_PROTOCOLO_IDS
+)
+# Trava contra ciclos no log: no máximo tantos setores de passagem seguidos.
+_MAX_SETORES_DE_PASSAGEM = 10
 
 # "Cancelado" em public.status (lexpre) — mesma constante de comercial_lexpre.py / protocolo_lexpre.py.
 STATUS_DEMANDA_CANCELADO_ID = 10
@@ -107,9 +132,12 @@ STATUS_DEMANDA_CANCELADO_ID = 10
 # saído rumo ao Protocolo, sem garantia de que o processo chegue a ser protocolado de fato).
 STATUS_AG_DESPACHO_INICIAL_ID = 13
 
-# "Administrativo" em public.operacao (lexpre) — rubricas dessa operação usam a
-# tabela de comissão ESPECÍFICA, mesmo critério de peticionamento.py (banco `ng`).
-OPERACAO_ADMINISTRATIVO_ID = 2
+# "ADMINISTRATIVO" em public.area_atuacao (lexpre) — o mesmo id em todos os escritórios
+# (NG ADM = operação 32, LAAM ADMINISTRATIVO = operação 5). Demandas dessa área usam a
+# tabela de comissão ESPECÍFICA. Até 30/11/2026 o critério era `rubricas.operacao_id == 2`,
+# que no lexpre é a operação NGPB (não Administrativo): marcava NGPB como ESPECÍFICA e
+# deixava as rubricas administrativas de fato como Massa.
+AREA_ATUACAO_ADMINISTRATIVO_ID = 5
 
 
 # -----------------------------------------------------------------------------
@@ -164,21 +192,84 @@ def _is_protocolado(row: Dict[str, Any]) -> bool:
     return row.get("STATUS_DEMANDA_ID") == STATUS_AG_DESPACHO_INICIAL_ID
 
 
+class _IndiceMovimentacoes(defaultdict):
+    """``movimentacao_id -> {"entrada", "saida"}`` + as saídas de cada demanda por setor (em ordem)."""
+
+    def __init__(self) -> None:
+        super().__init__(dict)
+        self.saidas_por_demanda_setor: Dict[Any, List[Dict[str, Any]]] = defaultdict(list)
+
+
+def _ordem_evento(row: Dict[str, Any]) -> tuple:
+    return (_to_datetime(row.get("DATA")) or datetime.min, row.get("LOG_ID") or 0)
+
+
 def _indexar_movimentacoes(peticionamento_lexpre: List[Dict[str, Any]]) -> Dict[Any, Dict[str, Dict[str, Any]]]:
     """
     ``movimentacao_id -> {"entrada": linha, "saida": linha}``, a partir do universo
     COMPLETO de eventos (todos os setores) — permite descobrir de/para qual setor
     uma demanda veio/foi a partir de um evento isolado no setor 4. Mesmo mecanismo
-    de org_doc_lexpre.py.
+    de org_doc_lexpre.py. Guarda também as saídas de cada demanda por setor, para
+    seguir a demanda pelos setores de passagem (ver `_destino_efetivo`).
     """
-    idx: Dict[Any, Dict[str, Dict[str, Any]]] = defaultdict(dict)
+    idx = _IndiceMovimentacoes()
     for row in peticionamento_lexpre or []:
         mov_id = row.get("MOVIMENTACAO_ID")
         tipo = row.get("TIPO")
         if mov_id is None or tipo not in ("entrada", "saida"):
             continue
         idx[mov_id][tipo] = row
+        if tipo == "saida":
+            idx.saidas_por_demanda_setor[(row.get("ID_DEMANDA"), row.get("SETOR_ID"))].append(row)
+    for saidas in idx.saidas_por_demanda_setor.values():
+        saidas.sort(key=_ordem_evento)
     return idx
+
+
+def _setor_comissiona(entrada_row: Dict[str, Any]) -> bool:
+    """Se o setor em que a demanda entrou comissiona (public.comissao_regra; sem regra, a lista fixa)."""
+    valor = entrada_row.get("SETOR_COMISSIONA")
+    if valor is None:
+        return entrada_row.get("SETOR_ID") in SETORES_COMISSIONAM_PADRAO
+    return bool(valor)
+
+
+def _proxima_saida(entrada_row: Dict[str, Any], idx: Dict[Any, Dict[str, Dict[str, Any]]]) -> Optional[Dict[str, Any]]:
+    """A saída da demanda do setor em que ``entrada_row`` entrou, logo depois dessa entrada."""
+    saidas_por_demanda_setor = getattr(idx, "saidas_por_demanda_setor", None)
+    if not saidas_por_demanda_setor:
+        return None
+    referencia = _ordem_evento(entrada_row)
+    for saida in saidas_por_demanda_setor.get((entrada_row.get("ID_DEMANDA"), entrada_row.get("SETOR_ID")), []):
+        if _ordem_evento(saida) > referencia:
+            return saida
+    return None
+
+
+def _destino_efetivo(
+    saida_row: Dict[str, Any],
+    idx: Dict[Any, Dict[str, Dict[str, Any]]],
+) -> tuple[Optional[int], List[str]]:
+    """
+    Próximo setor que comissiona para onde a demanda foi depois desta saída, e os
+    setores de passagem (que não comissionam) no caminho — ex.: Peticionamento →
+    Correção → Protocolo dá ``(Protocolo, ["Correção"])``. ``None`` quando a demanda
+    ainda está num setor de passagem, foi cancelada nele ou a saída não tem entrada
+    pareada (cancelamento). Ajuste de 30/11/2026 — ver `SETORES_COMISSIONAM_PADRAO`.
+    """
+    passagens: List[str] = []
+    saida: Optional[Dict[str, Any]] = saida_row
+    for _ in range(_MAX_SETORES_DE_PASSAGEM + 1):
+        entrada = idx.get(saida.get("MOVIMENTACAO_ID"), {}).get("entrada")
+        if entrada is None:
+            return None, passagens
+        if _setor_comissiona(entrada):
+            return entrada.get("SETOR_ID"), passagens
+        passagens.append(textos.texto_ou(entrada.get("SETOR_NOME"), f"Setor {entrada.get('SETOR_ID')}"))
+        saida = _proxima_saida(entrada, idx)
+        if saida is None:
+            return None, passagens
+    return None, passagens
 
 
 def _setor_origem(entrada_row: Dict[str, Any], idx: Dict[Any, Dict[str, Dict[str, Any]]]) -> Optional[int]:
@@ -186,13 +277,6 @@ def _setor_origem(entrada_row: Dict[str, Any], idx: Dict[Any, Dict[str, Dict[str
     par = idx.get(entrada_row.get("MOVIMENTACAO_ID"), {})
     saida_par = par.get("saida")
     return saida_par.get("SETOR_ID") if saida_par else None
-
-
-def _setor_destino(saida_row: Dict[str, Any], idx: Dict[Any, Dict[str, Dict[str, Any]]]) -> Optional[int]:
-    """Setor para o qual a demanda foi, para um evento de ``saida`` — ``None`` se não houver entrada pareada (ex.: cancelamento)."""
-    par = idx.get(saida_row.get("MOVIMENTACAO_ID"), {})
-    entrada_par = par.get("entrada")
-    return entrada_par.get("SETOR_ID") if entrada_par else None
 
 
 def _entradas_setor(peticionamento_lexpre: List[Dict[str, Any]], setor_ids: set) -> List[Dict[str, Any]]:
@@ -246,8 +330,12 @@ def _filtrar_peticionados_reais(
     confecção concluída. Sem esse filtro, uma devolução contaria erroneamente
     como "peticionada" — ver `get_retorno_org_doc` / `get_retorno_pendencia`
     para essas devoluções.
+
+    O destino é o EFETIVO (ajuste de 30/11/2026): setores que não comissionam no
+    caminho (ex.: Correção, High Ticket) são pulados — ver `_destino_efetivo`.
+    Uma demanda parada num desses setores não é peticionada (ainda) nem represada.
     """
-    return [row for row in saidas if _setor_destino(row, idx) in SETOR_PROTOCOLO_IDS]
+    return [row for row in saidas if _destino_efetivo(row, idx)[0] in SETOR_PROTOCOLO_IDS]
 
 
 def _entradas_por_demanda(entradas: List[Dict[str, Any]]) -> Dict[Any, List[Dict[str, Any]]]:
@@ -451,7 +539,7 @@ def get_cancelados(saidas_todas_periodo: List[Dict[str, Any]]) -> int:
     """
     Demandas canceladas que saíram do setor no período. Usa `saidas_todas_periodo`
     (sem o filtro de destino Protocolo), não `saidas_periodo`: uma demanda
-    cancelada não tem destino pareado (`_setor_destino` retorna None) e seria
+    cancelada não tem destino pareado (`_destino_efetivo` retorna None) e seria
     descartada por `_filtrar_peticionados_reais` antes mesmo de ser contada.
     """
     return len([row for row in saidas_todas_periodo if _is_cancelado(row)])
@@ -513,7 +601,7 @@ def get_retorno_org_doc(
     ]
     if from_date and to_date:
         saidas_brutas = _filter_saidas_by_date_range(saidas_brutas, from_date, to_date)
-    return len([row for row in saidas_brutas if _setor_destino(row, idx) in SETOR_ORG_DOC_IDS])
+    return len([row for row in saidas_brutas if _destino_efetivo(row, idx)[0] in SETOR_ORG_DOC_IDS])
 
 
 def get_retorno_pendencia(
@@ -534,7 +622,7 @@ def get_retorno_pendencia(
     ]
     if from_date and to_date:
         saidas_brutas = _filter_saidas_by_date_range(saidas_brutas, from_date, to_date)
-    return len([row for row in saidas_brutas if _setor_destino(row, idx) in SETOR_PENDENCIAS_IDS])
+    return len([row for row in saidas_brutas if _destino_efetivo(row, idx)[0] in SETOR_PENDENCIAS_IDS])
 
 
 def get_valor_causa_confeccionado(saidas_periodo: List[Dict[str, Any]]) -> float:
@@ -1029,21 +1117,40 @@ def get_valor_causa_protocolado_por_funcionario(
 # -----------------------------------------------------------------------------
 
 def _materia_e_especifica(materia_raw: Any) -> bool:
-    """True quando a matéria é ESPECÍFICA (aceita com ou sem acento)."""
-    s = str(materia_raw or "").strip().upper()
-    return s in ("ESPECIFICA", "ESPECÍFICA")
+    """
+    True quando o nome da rubrica começa com ESPECÍFICA (com ou sem acento): ESPECIFICA,
+    ESPECIFICA_ADM, ESPECIFICA ADM...
+    """
+    s = str(materia_raw or "").strip().upper().replace("Í", "I")
+    return s.startswith("ESPECIFICA")
 
 
-def _elegivel_tabela_especifica(row: Dict[str, Any]) -> bool:
+def _elegivel_tabela_especifica(row: Dict[str, Any], regra: Optional[Dict[str, Any]] = None) -> bool:
     """
-    True quando a peça deve usar a tabela de comissão ESPECÍFICA (R$7/13/20):
-    rubrica ESPECÍFICA, ou rubrica cuja operação é "Administrativo" (ex.:
-    progressões e gratificações de servidor público) — mesma lógica do dashboard
-    antigo (peticionamento.py, banco `ng`).
+    True quando a peça deve usar a tabela de comissão ESPECÍFICA (R$7/13/20).
+    Ajuste de 30/11/2026 (pedido do usuário):
+
+    - demanda da área de atuação ADMINISTRATIVO (o pessoal do Direito Administrativo
+      comissiona como ESPECÍFICA, em todo escritório) — a área de atuação é o que diz de
+      fato a área da demanda;
+    - rubrica da lista ``especifica_rubricas`` da regra do setor (public.comissao_regra,
+      tipo faixas_resolucao, do escritório no mês final do período — ex.: ESPECIFICA,
+      ESPECIFICA ADM e JUROS_ABUSIVOS no LAAM);
+    - rubrica cujo nome começa com ESPECÍFICA, mesmo fora da lista — reserva para uma
+      rubrica nova que ainda não entrou na configuração (pedido do usuário, 30/11/2026).
+
+    ``especifica_operacoes`` da regra não é usado: a área de atuação já cobre as operações
+    administrativas, e o valor cadastrado hoje inclui operações de consumidor.
     """
+    if conversao.para_inteiro(row.get("AREA_ATUACAO_ID")) == AREA_ATUACAO_ADMINISTRATIVO_ID:
+        return True
     if _materia_e_especifica(row.get("MATERIA")):
         return True
-    return row.get("OPERACAO_ID") == OPERACAO_ADMINISTRATIVO_ID
+    rubricas = comissao_regra.parametro(regra, "especifica_rubricas", None)
+    if not isinstance(rubricas, list):
+        return False
+    ids = {conversao.para_inteiro(r) for r in rubricas}
+    return conversao.para_inteiro(row.get("ID_RUBRICA")) in ids
 
 
 def get_taxa_resolvidos(qtd_peticionados: int, qtd_represados: int) -> Optional[float]:
@@ -1054,16 +1161,20 @@ def get_taxa_resolvidos(qtd_peticionados: int, qtd_represados: int) -> Optional[
     return round((qtd_peticionados / total) * 100, 2)
 
 
-_PRECO_MASSA_FAIXAS: tuple[tuple[float, Decimal], ...] = (
-    (98, Decimal("3.00")),
-    (85, Decimal("1.50")),
-    (70, Decimal("0.50")),
-)
-_PRECO_ESPECIFICA_FAIXAS: tuple[tuple[float, Decimal], ...] = (
-    (95, Decimal("20.00")),
-    (85, Decimal("13.00")),
-    (50, Decimal("7.00")),
-)
+# Desde 30/11/2026 as faixas vêm só da regra do LexPre (public.comissao_regra, tipo
+# faixas_resolucao, chaves massa/especifica). As faixas fixas de antes ficam guardadas aqui,
+# comentadas, para uso futuro:
+# _PRECO_MASSA_FAIXAS: tuple[tuple[float, Decimal], ...] = (
+#     (98, Decimal("3.00")),
+#     (85, Decimal("1.50")),
+#     (70, Decimal("0.50")),
+# )
+# _PRECO_ESPECIFICA_FAIXAS: tuple[tuple[float, Decimal], ...] = (
+#     (95, Decimal("20.00")),
+#     (85, Decimal("13.00")),
+#     (50, Decimal("7.00")),
+# )
+_SEM_FAIXAS: tuple[tuple[float, Decimal], ...] = ()
 
 
 def _preco_unitario(taxa: Optional[float], faixas: tuple[tuple[float, Decimal], ...]) -> Decimal:
@@ -1075,12 +1186,31 @@ def _preco_unitario(taxa: Optional[float], faixas: tuple[tuple[float, Decimal], 
     return Decimal("0")
 
 
+def _descrever_faixas(faixas: tuple[tuple[float, Decimal], ...]) -> str:
+    return ", ".join(f"{comissao_regra.brl(preco)} (≥ {comissao_regra.numero(limiar)}%)" for limiar, preco in faixas)
+
+
+def descrever_regra(regra: Optional[Dict[str, Any]] = None) -> str:
+    """Resumo dos valores que a comissão usa com esta regra (linha "Regra aplicada")."""
+    if regra is None:
+        return comissao_regra.SEM_REGRA
+    massa = comissao_regra.faixas_min_valor(regra, "massa", _SEM_FAIXAS)
+    especifica = comissao_regra.faixas_min_valor(regra, "especifica", _SEM_FAIXAS)
+    rubricas = comissao_regra.parametro(regra, "especifica_rubricas", None)
+    lista = f" e as {len(rubricas)} rubricas da lista do LexPre" if isinstance(rubricas, list) and rubricas else ""
+    return (
+        f"Massa: {_descrever_faixas(massa)}. Específica: {_descrever_faixas(especifica)} — "
+        f"área Administrativo, rubricas com nome ESPECÍFICA{lista}."
+    )
+
+
 def get_comissionamento_por_funcionario(
     saidas_protocoladas_periodo: List[Dict[str, Any]],
     entradas_por_demanda: Dict[Any, List[Dict[str, Any]]],
     saidas_periodo_geral: List[Dict[str, Any]],
     entradas_por_demanda_geral: Dict[Any, List[Dict[str, Any]]],
     represados_por_funcionario_geral: Dict[str, int],
+    regra: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Comissão só sobre confecções manuais (não canceladas, pet_auto=falso) que de
@@ -1113,7 +1243,14 @@ def get_comissionamento_por_funcionario(
 
     Massa: R$ 0,50 / 1,50 / 3,00 nas faixas 70% / 85% / 98%.
     ESPECÍFICA: R$ 7 / 13 / 20 nas faixas 50% / 85% / 95%.
+
+    Desde 30/11/2026 as faixas vêm só da ``regra`` do setor (public.comissao_regra, chaves
+    ``massa``/``especifica``; os valores acima são os cadastrados hoje). Sem regra, ou com
+    ``comissiona = false``, as quantidades ficam e os valores zeram.
     """
+    faixas_massa = comissao_regra.faixas_min_valor(regra, "massa", _SEM_FAIXAS)
+    faixas_especifica = comissao_regra.faixas_min_valor(regra, "especifica", _SEM_FAIXAS)
+    paga = comissao_regra.comissiona(regra)
     manual = [
         row for row in saidas_protocoladas_periodo
         if not _is_cancelado(row) and row.get("PET_AUTO") is False and _is_protocolado(row)
@@ -1122,7 +1259,7 @@ def get_comissionamento_por_funcionario(
     contagem: Dict[str, Dict[str, int]] = defaultdict(lambda: {"massa": 0, "especifica": 0})
     for row in manual:
         nome = _funcionario_responsavel(row, entradas_por_demanda)
-        if _elegivel_tabela_especifica(row):
+        if _elegivel_tabela_especifica(row, regra):
             contagem[nome]["especifica"] += 1
         else:
             contagem[nome]["massa"] += 1
@@ -1149,8 +1286,8 @@ def get_comissionamento_por_funcionario(
             peticionados_geral_por_funcionario.get(nome, 0),
             represados_por_funcionario_geral.get(nome, 0),
         )
-        preco_massa = _preco_unitario(taxa, _PRECO_MASSA_FAIXAS)
-        preco_especifica = _preco_unitario(taxa, _PRECO_ESPECIFICA_FAIXAS)
+        preco_massa = _preco_unitario(taxa, faixas_massa) if paga else Decimal("0")
+        preco_especifica = _preco_unitario(taxa, faixas_especifica) if paga else Decimal("0")
         sub_massa = (Decimal(massa) * preco_massa).quantize(Decimal("0.01"))
         sub_especifica = (Decimal(especifica) * preco_especifica).quantize(Decimal("0.01"))
         total = (sub_massa + sub_especifica).quantize(Decimal("0.01"))
@@ -1187,6 +1324,16 @@ _EXPORT_DESTINO_NOMES = {
 }
 
 
+def _nome_destino_export(row: Dict[str, Any], idx: Dict[Any, Dict[str, Dict[str, Any]]]) -> str:
+    """Destino efetivo da saída, com os setores de passagem (ex.: "Protocolo (via Correção)")."""
+    setor_id, passagens = _destino_efetivo(row, idx)
+    nome = _EXPORT_DESTINO_NOMES.get(setor_id, "—")
+    if passagens:
+        via = ", ".join(passagens)
+        return f"{nome} (via {via})" if setor_id is not None else passagens[-1]
+    return nome
+
+
 def _linha_export_saida(
     row: Dict[str, Any],
     idx: Dict[Any, Dict[str, Dict[str, Any]]],
@@ -1209,7 +1356,7 @@ def _linha_export_saida(
         "SITUACAO": situacao,
         "STATUS_DEMANDA": row.get("STATUS_DEMANDA") or "—",
         "SETOR_ATUAL_NOME": row.get("SETOR_ATUAL_NOME") or "—",
-        "DESTINO": _EXPORT_DESTINO_NOMES.get(_setor_destino(row, idx), "—"),
+        "DESTINO": _nome_destino_export(row, idx),
         "DATA_ENTRADA": _to_date(entrada.get("DATA")) if entrada else None,
         "DATA_SAIDA": _to_date(row.get("DATA")),
         "DATA_PROTOCOLO": _to_date(row.get("DATA_PROTOCOLO")),

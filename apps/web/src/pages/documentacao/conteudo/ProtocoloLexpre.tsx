@@ -14,6 +14,7 @@ import {
     MetricCard,
     type TocItem,
 } from '../components/DocParts.tsx'
+import { RegraComissaoLexpre } from '../components/RegraComissaoLexpre.tsx'
 
 // Guia do Protocolo (LexPre). Texto da v1: LexHub/src/pages/documentacao/Protocolo_Lexpre_NG.tsx.
 
@@ -352,6 +353,7 @@ export function ProtocoloLexpreDoc() {
                         </p>
                     </DocFeature>
                 </DocGrid>
+                <RegraComissaoLexpre tipo="valor_fixo" parametros={<>o valor por demanda protocolada (R$ 1,00)</>} />
             </DocSection>
 
             <DocSection id="tendencia" title="06 — Tendência" subtitle="Evolução ao longo do tempo">

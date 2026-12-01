@@ -1,3 +1,4 @@
+import { regraAplicada } from '../../../lib/commissionReport.ts'
 import { fmt } from '../../../lib/format.ts'
 import { dataClient } from '../../../services/client.ts'
 import type { DashboardModule } from '../types.ts'
@@ -31,6 +32,7 @@ export const comissaoLexpre: DashboardModule<ComissaoLexpreResponse> = {
         ],
         rows: data.stats.comissionamento_por_atendente ?? [],
         sortBy: 'comissao_com_fm',
+        rule: regraAplicada(data.regra_comissao),
         details: {
             title: 'Demandas canceladas',
             breakBefore: false,

@@ -17,6 +17,14 @@ QUERIES: dict[str, dict] = {
             l.demanda_id AS "ID_DEMANDA",
             l.setor_id AS "SETOR_ID",
             st.nome_setor AS "SETOR_NOME",
+            coalesce(
+                (SELECT cr.comissiona FROM public.comissao_regra cr
+                 WHERE cr.setor_id = l.setor_id AND cr.vigente_desde <= l.data::date
+                 ORDER BY cr.vigente_desde DESC LIMIT 1),
+                (SELECT cr.comissiona FROM public.comissao_regra cr
+                 WHERE cr.setor_id = l.setor_id
+                 ORDER BY cr.vigente_desde LIMIT 1)
+            ) AS "SETOR_COMISSIONA",
             l.escritorio_id AS "ESCRITORIO_ID",
             l.atendimento_id AS "ID_ACTION",
             f.nome AS "FUNCIONARIO",
@@ -98,7 +106,39 @@ QUERIES: dict[str, dict] = {
         # AMBIENTAL/PREVIDENCIÁRIO), não `rubricas.operacao_id`/`public.operacao` (que no
         # lexpre é mais um código de escritório/operação). OPERACAO_ID/NOME continuam
         # expostos; o filtro/catálogo de área de atuação usa AREA_ATUACAO_ID/NOME.
+        # SETOR_COMISSIONA (30/11/2026): se o setor do evento comissiona, pela regra de
+        # public.comissao_regra vigente na data do evento (antes da 1ª vigência, vale a 1ª
+        # regra do setor). NULL = setor sem regra — o backend cai na lista fixa dos setores
+        # que comissionam (ver peticionamento_lexpre._setor_comissiona). Usado para seguir a
+        # demanda por setores de passagem (ex.: Correção, High Ticket) até o próximo setor
+        # que comissiona.
         "description": "Log de entradas/saídas de demandas por setor (banco lexpre), base das páginas de dashboard por setor (LexPre).",
+        "params": [],
+    },
+    # Novo na V2 (30/11/2026): regras de comissão por setor, editadas no LexPre em
+    # Configurações → Comissionamento. Lidas por app/analyses/common/comissao_regra.py.
+    "comissao_regra_lexpre": {
+        "database": "lexpre",
+        "query": """
+        SELECT
+            cr.setor_id AS "SETOR_ID",
+            cr.vigente_desde AS "VIGENTE_DESDE",
+            cr.comissiona AS "COMISSIONA",
+            cr.tipo AS "TIPO",
+            cr.parametros AS "PARAMETROS",
+            coalesce(st.escritorio_id, op.escritorio_id) AS "ESCRITORIO_ID"
+        FROM public.comissao_regra cr
+        LEFT JOIN public.setores st
+            ON st.id = cr.setor_id
+        LEFT JOIN public.operacao op
+            ON op.id = st.operacao_id
+        """,
+        # Uma regra por setor e mês (vigente_desde = dia 1). A regra de um mês é a de maior
+        # vigente_desde <= o mês. Tipos: valor_causa (Org Doc), faixas_resolucao
+        # (Peticionamento), valor_fixo (Protocolo), faixas_pendencia (Pendências), pool_fm
+        # (Comercial) — o tipo diz o papel do setor, e ESCRITORIO_ID, de qual escritório ele é.
+        # PARAMETROS é jsonb (vem como texto JSON).
+        "description": "Regras de comissão por setor (banco lexpre), versionadas por mês.",
         "params": [],
     },
     # v1: queries.py:791, "setor_func_lexpre_NG" (copiada em 11/11/2026). Pendências (LexPre).
@@ -235,6 +275,43 @@ QUERIES: dict[str, dict] = {
         # (ex.: RUBRICAS_BRADESCO), quem carrega a comissão são os componentes (ver
         # comercial_lexpre.build_mapa_valor_rubrica_associada).
         "description": "Componentes reais de cada demanda de rubrica 'reunida' (pacote), por demanda específica (banco lexpre).",
+        "params": [],
+    },
+    # Novo na V2 (30/11/2026): o telefone do cliente no relatório de Leads do Marketing (LexPre). Um atendimento por
+    # linha; o 1º telefone cadastrado do cliente (contato_customer) e os outros, sem repetir.
+    "contatos_cliente_lexpre": {
+        "database": "lexpre",
+        "query": """
+        SELECT
+            a.id AS "ATENDIMENTO",
+            (array_agg(t.telefone ORDER BY t.primeiro))[1] AS "TELEFONE",
+            NULLIF(array_to_string((array_agg(t.telefone ORDER BY t.primeiro))[2:], ' / '), '') AS "OUTROS_TELEFONES"
+        FROM public.atendimento a
+        JOIN (
+            SELECT customer_id, btrim(telefone) AS telefone, min(id) AS primeiro
+            FROM public.contato_customer
+            WHERE btrim(coalesce(telefone, '')) <> ''
+            GROUP BY customer_id, btrim(telefone)
+        ) t ON t.customer_id = a.customer_id
+        GROUP BY a.id
+        """,
+        "description": "Telefones do cliente de cada atendimento (lexpre), para o relatório de Leads do Marketing.",
+        "params": [],
+    },
+    # Novo na V2 (30/11/2026): o telefone do cliente no relatório de Leads do Marketing (banco NG). Um atendimento por
+    # linha, com o phone e o phone_2 do cliente (customers).
+    "contatos_cliente_NG": {
+        "database": "ng",
+        "query": """
+        SELECT
+            a.id AS "ID_ACTION",
+            NULLIF(btrim(c.phone), '') AS "TELEFONE",
+            NULLIF(btrim(c.phone_2), '') AS "OUTROS_TELEFONES"
+        FROM "public".actions a
+        JOIN "public".customers c ON c.id = a.customer
+        WHERE NULLIF(btrim(c.phone), '') IS NOT NULL OR NULLIF(btrim(c.phone_2), '') IS NOT NULL
+        """,
+        "description": "Telefones do cliente de cada atendimento (banco NG), para o relatório de Leads do Marketing.",
         "params": [],
     },
     # v1: queries.py:1220, "perfil_clientes_lexpre" (copiada em 25/11/2026). Marketing (LexPre).
@@ -2095,6 +2172,29 @@ QUERIES: dict[str, dict] = {
         ORDER BY r.data DESC NULLS LAST
         """,
         "description": "Respostas de NPS (Net Promoter Score) do banco NG — tabela relatorios.nps_escritorio.",
+        "params": [],
+    },
+    # v1: queries.py:440, "nps_LA" (copiada em 30/11/2026). nps_LA.
+    "nps_LA": {
+        "database": "laadv",
+        "query": """
+        SELECT
+            r.id                    AS "ID",
+            r.cliente               AS "CLIENTE",
+            r.telefone              AS "TELEFONE",
+            r.data                  AS "DATA",
+            r.av_tempo_resposta     AS "AV_TEMPO_RESPOSTA",
+            r.av_nivel_info         AS "AV_NIVEL_INFO",
+            r.av_prob_ind           AS "AV_PROB_IND",
+            r.av_confiança          AS "AV_CONFIANCA",
+            r.feedback_positivo     AS "FEEDBACK_POSITIVO",
+            r.feedback_melhoria     AS "FEEDBACK_MELHORIA",
+            r.etapa_preocupa__o     AS "ETAPA_PREOCUPACAO",
+            r.comentario            AS "COMENTARIO"
+        FROM relatorio.nps_escritorio r
+        ORDER BY r.data DESC NULLS LAST
+        """,
+        "description": "Respostas de NPS (Net Promoter Score) do banco LA — tabela relatorio.nps_escritorio.",
         "params": [],
     },
     # v1: queries.py:20, "comercial_geral_LA" (copiada em 16/11/2026). protocolo_LA.

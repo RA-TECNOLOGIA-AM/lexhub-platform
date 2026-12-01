@@ -1,3 +1,4 @@
+import type { RegraComissao } from '../../../lib/commissionReport.ts'
 import type { Meta, Point, WithComparison } from '../../../types/index.ts'
 
 // Uma linha da tabela "Valor das Rubricas" (Comissão Comercial): ações fechadas × VALOR_AM unitário = total.
@@ -96,6 +97,8 @@ export type ComercialLexpreResponse = {
     valor_causa_protocolado_legado?: number | null
     previa_represados?: PreviaRepresados
     valor_causa_protocolado_por_atendente_legado?: Record<string, number>
+    // V2: a regra de comissão aplicada (configuração do LexPre ou valores padrão), linha "Regra aplicada".
+    regra_comissao?: RegraComissao
     opcoes_filtro: {
         atendentes: string[]
         areas: { id: number; nome: string }[]

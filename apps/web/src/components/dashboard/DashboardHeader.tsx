@@ -14,12 +14,13 @@ type DashboardHeaderProps = {
     dashboard: DashboardSummary // item do catálogo (título, área, descrição, limite de atraso)
     meta: Meta // de onde e de quando são os dados desta resposta
     actions?: ReactNode // botões à direita do título (Gerar comissão, Exportar, Atualizar)
+    note?: string // linha embaixo da descrição (ex.: a regra de comissão aplicada)
 }
 
 // Cabeçalho comum dos dashboards: trilha (Dashboards · área · unidade · fonte), título, descrição e, à direita,
 // as ações, a última atualização (no fuso da unidade; âmbar quando a fonte está atrasada) e o guia.
 // A troca de unidade fica no seletor da barra lateral; Filtros e Período ficam na topbar.
-export function DashboardHeader({ org, dashboard, meta, actions }: DashboardHeaderProps) {
+export function DashboardHeader({ org, dashboard, meta, actions, note }: DashboardHeaderProps) {
     const { me } = useAuth()
     const entry = docFor(DOC_ENTRIES, dashboard.key, meta.unit)
     const doc = entry && DOC_PAGES[entry.slug] ? entry : null
@@ -49,6 +50,12 @@ export function DashboardHeader({ org, dashboard, meta, actions }: DashboardHead
                     <h1 className="h1">{title}</h1>
                 </div>
                 {dashboard.desc && <p className="dhead-desc">{dashboard.desc}</p>}
+                {note && (
+                    <p className="dhead-note">
+                        <Icon name="info" size={14} />
+                        <span>{note}</span>
+                    </p>
+                )}
             </div>
             <div className="dhead-side">
                 <div className="dhead-actions">

@@ -16,6 +16,7 @@ import {
     MetricCard,
     type TocItem,
 } from '../components/DocParts.tsx'
+import { RegraComissaoLexpre } from '../components/RegraComissaoLexpre.tsx'
 
 // Guia de Organização de Documentos (LexPre). Texto da v1: LexHub/src/pages/documentacao/OrgDoc_Lexpre_NG.tsx.
 
@@ -437,6 +438,10 @@ export function OrgDocumentosLexpreDoc() {
                         </p>
                     </DocFeature>
                 </DocGrid>
+                <RegraComissaoLexpre
+                    tipo="valor_causa"
+                    parametros={<>a taxa (R$ 0,60) e o divisor do valor de causa (1.000.000)</>}
+                />
             </DocSection>
 
             <DocSection

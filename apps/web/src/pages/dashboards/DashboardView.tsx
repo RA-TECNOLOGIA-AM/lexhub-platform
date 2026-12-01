@@ -104,6 +104,7 @@ export function DashboardView<T extends { meta: Meta }>({ module }: { module: Da
                 org={org}
                 dashboard={summary}
                 meta={data.meta}
+                note={commission?.rule}
                 actions={
                     <>
                         {commission && (
