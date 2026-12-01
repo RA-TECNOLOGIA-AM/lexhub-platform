@@ -98,6 +98,8 @@ export const FILTER_KEYS = [
     'uf_controle',
     'fase_controle',
     'situacao_processo',
+    'classificacao_nps',
+    'nota_nps',
     'faixa_etaria_marketing',
     'canal_aquisicao_marketing',
     'genero_marketing',

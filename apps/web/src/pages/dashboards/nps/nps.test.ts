@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { FILTER_KEYS, queryFromParams } from '../../../lib/dashboardQuery.ts'
 import type { Meta } from '../../../types/index.ts'
 import {
     classificar,
@@ -268,5 +269,13 @@ describe('npsFilters', () => {
         expect(classe.options.map((o) => o.value)).toEqual(['Promotor', 'Neutro', 'Detrator'])
         expect(nota.key).toBe('nota_nps')
         expect(nota.options).toHaveLength(11)
+    })
+})
+
+describe('filtros na URL', () => {
+    it('as chaves dos filtros do NPS sobrevivem à ida e volta pela URL (senão o clique não chega na API)', () => {
+        for (const f of npsFilters()) expect(FILTER_KEYS).toContain(f.key)
+        const q = queryFromParams(new URLSearchParams('classificacao_nps=Neutro&classificacao_nps=Detrator&nota_nps=7'))
+        expect(q.filters).toEqual({ classificacao_nps: ['Neutro', 'Detrator'], nota_nps: ['7'] })
     })
 })
