@@ -1,7 +1,6 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { ChartCard, ChartEmpty } from '../../../components/charts/ChartCard.tsx'
 import { ColumnChart } from '../../../components/charts/ColumnChart.tsx'
-import { GaugeChart } from '../../../components/charts/GaugeChart.tsx'
 import { LineChart } from '../../../components/charts/LineChart.tsx'
 import { PieChart } from '../../../components/charts/PieChart.tsx'
 import { DashSection } from '../../../components/dashboard/DashSection.tsx'
@@ -18,6 +17,7 @@ import { Paginador } from '../execucao/partes.tsx'
 import { usePagina } from '../execucao/usePagina.ts'
 import { CORES_ANO, MESES, diaCurto, diaLongo, mesNome } from '../setor/datas.ts'
 import { mesParcial, share } from '../setor/setor.ts'
+import { ConfiancaCard } from './ConfiancaCard.tsx'
 import {
     type Aba,
     type Classificacao,
@@ -25,6 +25,7 @@ import {
     CLASSIFICACOES,
     comparativoMes,
     dataHoraBr,
+    distribuicaoNotas,
     filtrarRespostas,
     lerNps,
     melhoriaReal,
@@ -177,35 +178,20 @@ export function NpsContent({ data, filters = {}, onToggleFilter }: ContentProps<
                     </div>
                 </div>
                 <div className="grid grid-stat-3 grid-mini">
-                    <ChartCard
-                        title="Taxa de confiança"
-                        subtitle="Respostas com confiança no escritório 7 ou mais"
-                        action={<Pill tone="ok">Nota ≥ 7</Pill>}
-                    >
-                        {n.taxaConfianca === null ? (
-                            <ChartEmpty />
-                        ) : (
-                            <div className="nps-gauge">
-                                <GaugeChart
-                                    value={n.taxaConfianca}
-                                    color={corConfianca(n.taxaConfianca)}
-                                    caption={`${fmt.int(Math.round((n.taxaConfianca * total) / 100))} de ${fmt.int(total)} respostas`}
-                                    size={220}
-                                />
-                            </div>
-                        )}
-                    </ChartCard>
+                    <ConfiancaCard taxa={n.taxaConfianca} total={total} respostas={n.respostas} />
                     <CardMedia
                         label="Nível de informação"
                         icon="star"
                         media={n.nivelInformacao}
                         descricao="Clareza no andamento processual (escala 0–10)"
+                        notas={n.respostas.map((r) => r.informacao)}
                     />
                     <CardMedia
                         label="Satisfação c/ tempo de resposta"
                         icon="clock"
                         media={n.tempoResposta}
                         descricao="Agilidade no retorno da equipe (escala 0–10)"
+                        notas={n.respostas.map((r) => r.tempoResposta)}
                         gradiente
                     />
                 </div>
@@ -301,8 +287,6 @@ export function NpsContent({ data, filters = {}, onToggleFilter }: ContentProps<
     )
 }
 
-const corConfianca = (t: number) => (t >= 70 ? 'var(--ok-dot)' : t >= 40 ? 'var(--warn-dot)' : 'var(--c-danger)')
-
 // ─── 01 ───────────────────────────────────────────────────────────────────────
 
 // O NPS com a faixa da v1 e a régua de −100 a +100 (vermelho até 0, amarelo até 50, verde até 100).
@@ -335,34 +319,60 @@ function CardNps({ score, unit }: { score: number | null; unit: string }) {
     )
 }
 
-// Média 0–10 com a faixa da v1 e a barra do quanto ela é da nota máxima.
+// Média 0–10 com a faixa da v1, as notas dadas no período (0 a 10, nas cores das faixas: crítico abaixo de 6,
+// regular de 6 a 7, bom de 8 a 10) e, embaixo, a barra do quanto a média é da nota máxima.
 function CardMedia({
     label,
     icon,
     media,
     descricao,
+    notas,
     gradiente,
 }: {
     label: string
     icon: IconName
     media: number | null
     descricao: string
+    notas: (number | null)[]
     gradiente?: boolean
 }) {
     const zona = media !== null ? zonaMedia(media) : null
     const tom: Tone = zona?.tone ?? 'neutral'
     const daMaxima = media !== null ? media * 10 : 0
+    const qtd = distribuicaoNotas(notas)
+    const respostas = qtd.reduce((s, v) => s + v, 0)
+    const maior = Math.max(1, ...qtd)
     return (
         <div className="card hero tone-neutral nps-card-media">
             <div className="hero-top">
                 <span className="hero-l">{label}</span>
                 <ToneIcon icon={icon} tone={tom} />
             </div>
-            <div className="nps-valor">
-                <span className="hero-v num">{valor(media, fmt.dec1)}</span>
-                {zona && <Pill tone={zona.tone}>{zona.label}</Pill>}
+            <div className="nps-media-cab">
+                <div className="nps-valor">
+                    <span className="hero-v num">{valor(media, fmt.dec1)}</span>
+                    {zona && <Pill tone={zona.tone}>{zona.label}</Pill>}
+                </div>
+                <p className="muted small nps-desc">{descricao}</p>
             </div>
-            <p className="muted small nps-desc">{descricao}</p>
+            {respostas > 0 && (
+                <div className="nps-hist" role="img" aria-label={`Notas de ${label.toLowerCase()} no período`}>
+                    {qtd.map((v, nota) => (
+                        <span
+                            key={nota}
+                            className="nps-hist-col"
+                            title={`Nota ${nota}: ${fmt.int(v)} ${v === 1 ? 'resposta' : 'respostas'} (${fmt.int(share(v, respostas))}%)`}
+                        >
+                            <span className="nps-hist-qtd num">{v > 0 ? fmt.int(v) : ''}</span>
+                            <span
+                                className={`nps-hist-barra tone-${zonaMedia(nota).tone}${v === 0 ? ' vazia' : ''}`}
+                                style={{ height: `${Math.max(v === 0 ? 0 : 4, (v / maior) * 100)}%` }}
+                            />
+                            <span className="nps-hist-nota num">{nota}</span>
+                        </span>
+                    ))}
+                </div>
+            )}
             <div className="hero-foot">
                 <span className={`progress nps-barra tone-${tom}${gradiente ? ' gradiente' : ''}`}>
                     <span style={{ '--w': `${daMaxima}%` } as CSSProperties} />

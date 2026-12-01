@@ -354,3 +354,34 @@ export function telefoneBr(raw: string): string {
     if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
     return raw
 }
+
+// ─── Taxa de confiança ────────────────────────────────────────────────────────
+
+export type ResumoConfianca = {
+    media: number | null // média da nota de confiança (0–10) das respostas que têm a nota
+    confiantes: number // respostas com confiança 7 ou mais (o numerador da taxa da v1)
+    notas: { nota: number; qtd: number; pct: number }[] // as 3 notas mais dadas, da maior nota para a menor
+}
+
+// A média, os confiantes e as notas de confiança mais frequentes das respostas do período.
+export function resumoConfianca(rs: RespostaNps[]): ResumoConfianca {
+    const notas = rs.map((r) => r.confianca).filter((v): v is number => v !== null)
+    const qtd = new Map<number, number>()
+    for (const v of notas) qtd.set(v, (qtd.get(v) ?? 0) + 1)
+    const top = [...qtd.entries()]
+        .sort((a, b) => b[1] - a[1] || b[0] - a[0])
+        .slice(0, 3)
+        .sort((a, b) => b[0] - a[0])
+    return {
+        media: notas.length ? notas.reduce((s, v) => s + v, 0) / notas.length : null,
+        confiantes: notas.filter((v) => v >= 7).length,
+        notas: top.map(([nota, q]) => ({ nota, qtd: q, pct: (q / notas.length) * 100 })),
+    }
+}
+
+// Quantas respostas deram cada nota de 0 a 10 num quesito (ex.: nível de informação); sem nota fica de fora.
+export function distribuicaoNotas(notas: (number | null)[]): number[] {
+    const qtd = Array.from({ length: 11 }, () => 0)
+    for (const v of notas) if (v !== null && v >= 0 && v <= 10) qtd[Math.round(v)] += 1
+    return qtd
+}

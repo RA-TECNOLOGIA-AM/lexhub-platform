@@ -11526,15 +11526,52 @@ button.nps-classe:focus-visible {
 .nps-pilha > span {
     height: 100%;
 }
-/* 01, 2ª linha: medidor centrado e as médias com a barra da nota máxima */
-.nps-gauge {
-    flex: 1;
+/* 01, 2ª linha: as médias — valor e descrição, as notas de 0 a 10 (ocupam o meio do card) e a barra da média */
+.nps-media-cab {
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
+    gap: 6px;
 }
 .nps-desc {
-    margin: -6px 0 0;
+    margin: 0;
+}
+.nps-hist {
+    flex: 1;
+    min-height: 96px;
+    display: grid;
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+    gap: 6px;
+    align-items: stretch;
+}
+.nps-hist-col {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    justify-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+.nps-hist-col > .nps-hist-barra {
+    align-self: end;
+}
+.nps-hist-qtd {
+    font-size: 10px;
+    color: var(--text-2);
+    min-height: 12px;
+}
+.nps-hist-barra {
+    width: 100%;
+    max-width: 26px;
+    border-radius: 4px 4px 2px 2px;
+    background: var(--tone);
+    transition: height 0.4s ease-out;
+}
+.nps-hist-barra.vazia {
+    height: 3px !important;
+    background: var(--surface-3);
+}
+.nps-hist-nota {
+    font-size: 10px;
+    color: var(--text-muted);
 }
 .nps-barra {
     height: 8px;
@@ -11544,6 +11581,104 @@ button.nps-classe:focus-visible {
 }
 .nps-barra.gradiente > span {
     background: linear-gradient(90deg, var(--tone), var(--c-info));
+}
+/* 01: taxa de confiança — meia-lua em degradê, corte ≥7, número no meio e as 3 notas mais dadas embaixo */
+.nps-conf-medidor {
+    position: relative;
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
+}
+.nps-conf-medidor svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+.nps-conf-trilho {
+    fill: none;
+    stroke: var(--surface-3);
+    stroke-linecap: round;
+}
+.nps-conf-pontilhado {
+    fill: none;
+    stroke: var(--border-strong);
+    stroke-width: 1.5;
+    stroke-dasharray: 2 5;
+}
+.nps-conf-arco {
+    fill: none;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: nps-conf-encher 0.9s ease-out forwards;
+}
+@keyframes nps-conf-encher {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+.nps-conf-corte {
+    stroke: var(--text);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+}
+.nps-conf-corte-l {
+    fill: var(--warn-dot);
+    font-family: var(--num);
+    font-size: 11px;
+    font-weight: 700;
+}
+.nps-conf-fim {
+    fill: var(--surface);
+    stroke-width: 3.5;
+}
+.nps-conf-escala {
+    fill: var(--text-muted);
+    font-family: var(--num);
+    font-size: 10px;
+}
+.nps-conf-centro {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    text-align: center;
+    pointer-events: none;
+}
+.nps-conf-v {
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+.nps-conf-notas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+.nps-conf-nota {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    min-width: 0;
+}
+.nps-conf-nota strong {
+    font-size: var(--fs-sm);
+}
+@media (prefers-reduced-motion: reduce) {
+    .nps-conf-arco {
+        animation: none;
+        stroke-dashoffset: 0;
+    }
 }
 /* 02: rosca (esq.) e as notas de 0 a 10 (dir.) */
 .nps-dist {
