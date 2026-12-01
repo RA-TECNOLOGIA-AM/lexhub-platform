@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from 'react-router'
 import { useAuth } from '../../contexts/auth-context.ts'
 import { useSupportSession } from '../../contexts/support-context.ts'
 import { HiddenForMember } from './HiddenForMember.tsx'
-import { GuiaLetreiro } from './GuiaLetreiro.tsx'
+import { GuiaPilula } from './GuiaPilula.tsx'
 import { NatalLetreiro } from './NatalLetreiro.tsx'
 import { DashboardCard } from '../../components/dashboard/DashboardCard.tsx'
 import { HubDnd, type HubDrop } from '../../components/dashboard/HubDnd.tsx'
@@ -130,13 +130,16 @@ export function HubPage() {
             <section className="stack">
                 <div className="hub-head">
                     <h1 className="h1">Dashboards</h1>
-                    <Segmented
-                        label="Visualização"
-                        className="view-toggle"
-                        options={VIEW_OPTIONS}
-                        value={view}
-                        onChange={changeView}
-                    />
+                    <div className="hub-head-tools">
+                        <Segmented
+                            label="Visualização"
+                            className="view-toggle"
+                            options={VIEW_OPTIONS}
+                            value={view}
+                            onChange={changeView}
+                        />
+                        <GuiaPilula org={org} />
+                    </div>
                 </div>
                 <div className="stack" style={{ gap: 6 }}>
                     <p className="muted">
@@ -145,7 +148,6 @@ export function HubPage() {
                     </p>
                 </div>
                 <NatalLetreiro />
-                <GuiaLetreiro org={org} />
             </section>
 
             <HubDnd onDrop={handleDrop}>

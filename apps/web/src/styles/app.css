@@ -5750,6 +5750,13 @@ button.at-name:hover {
     gap: 12px;
     flex-wrap: wrap;
 }
+/* Quadro | Lista e a pílula de Primeiros passos, juntos à direita do título. */
+.hub-head-tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
 .view-toggle {
     border-radius: var(--r-md);
 }

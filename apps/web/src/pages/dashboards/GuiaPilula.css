@@ -1,0 +1,25 @@
+/* Pílula "Primeiros passos" do hub (GuiaPilula.tsx): ao lado do Quadro | Lista, em amarelo como a faixa
+   "Atenção" (DadosFaltando.css). Mesmo formato do seletor de visualização (.view-toggle em app.css). */
+.hub-guia {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--warn-line);
+    border-radius: var(--r-md);
+    background: var(--warn-bg);
+    color: var(--warn);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+}
+.hub-guia:hover {
+    background: color-mix(in srgb, var(--warn-dot) 18%, var(--warn-bg));
+}
+.hub-guia:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
