@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { FILTER_KEYS, queryFromParams } from '../../../lib/dashboardQuery.ts'
 import type { Meta } from '../../../types/index.ts'
 import {
     classificar,
     comparativoMes,
     dataHoraBr,
+    distribuicaoNotas,
     filtrarRespostas,
     lerNps,
     melhoriaReal,
@@ -11,6 +13,7 @@ import {
     npsFilters,
     pontoDeAtencao,
     resumoAnos,
+    resumoConfianca,
     resumoDoMes,
     telefoneBr,
     temConteudo,
@@ -268,5 +271,46 @@ describe('npsFilters', () => {
         expect(classe.options.map((o) => o.value)).toEqual(['Promotor', 'Neutro', 'Detrator'])
         expect(nota.key).toBe('nota_nps')
         expect(nota.options).toHaveLength(11)
+    })
+})
+
+describe('filtros na URL', () => {
+    it('as chaves dos filtros do NPS sobrevivem à ida e volta pela URL (senão o clique não chega na API)', () => {
+        for (const f of npsFilters()) expect(FILTER_KEYS).toContain(f.key)
+        const q = queryFromParams(new URLSearchParams('classificacao_nps=Neutro&classificacao_nps=Detrator&nota_nps=7'))
+        expect(q.filters).toEqual({ classificacao_nps: ['Neutro', 'Detrator'], nota_nps: ['7'] })
+    })
+})
+
+describe('resumoConfianca', () => {
+    it('média, confiantes (≥ 7) e as 3 notas mais dadas, da maior para a menor', () => {
+        const { respostas } = lerNps({
+            meta,
+            nps_respostas_tabela: [10, 10, 10, 9, 8, 8, 5, null].map((c, i) => linha({ id: i, av_confianca: c })),
+        } as never)
+        const r = resumoConfianca(respostas)
+        expect(r.media).toBeCloseTo(60 / 7, 5)
+        expect(r.confiantes).toBe(6)
+        expect(r.notas.map((n) => [n.nota, n.qtd])).toEqual([
+            [10, 3],
+            [9, 1],
+            [8, 2],
+        ])
+        expect(r.notas[0].pct).toBeCloseTo((3 / 7) * 100, 5)
+    })
+
+    it('sem notas de confiança', () => {
+        expect(resumoConfianca([])).toEqual({ media: null, confiantes: 0, notas: [] })
+    })
+})
+
+describe('distribuicaoNotas', () => {
+    it('conta cada nota de 0 a 10 e ignora as sem nota', () => {
+        const d = distribuicaoNotas([10, 10, 8, null, 0, 10])
+        expect(d).toHaveLength(11)
+        expect(d[10]).toBe(3)
+        expect(d[8]).toBe(1)
+        expect(d[0]).toBe(1)
+        expect(d.reduce((s, v) => s + v, 0)).toBe(5)
     })
 })
