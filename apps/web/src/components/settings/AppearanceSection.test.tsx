@@ -14,6 +14,8 @@ function render(appearance: Appearance, extra: Partial<AppearanceValue> = {}) {
         setMode: () => {},
         setTheme: () => {},
         setAccent: () => {},
+        season: null,
+        restoreSeason: () => {},
         saveError: null,
         ...extra,
     }
@@ -67,5 +69,33 @@ describe('AppearanceSection', () => {
         expect(render(NONE, { saveError: 'Não foi possível salvar na sua conta.' })).toContain(
             'Não foi possível salvar na sua conta.',
         )
+    })
+
+    it('durante o evento: cartão "Tema de Natal" marcado e nenhum tema da galeria marcado', () => {
+        const natal = new Date(2026, 11, 10, 12)
+        const html = render(NONE, { season: 'natal', resolved: resolveAppearance(NONE, false, natal) })
+        expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*data-season-card="natal"/)
+        expect(html).toContain('Tema de Natal')
+        expect(themeButtons(html).some((b) => b.pressed)).toBe(false)
+    })
+
+    it('evento dispensado: cartão desmarcado e o tema escolhido volta a ficar marcado', () => {
+        const natal = new Date(2026, 11, 10, 12)
+        const a: Appearance = { ...NONE, dismissed: 'natal-2026' }
+        const html = render(a, { season: 'natal', resolved: resolveAppearance(a, false, natal) })
+        expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*data-season-card="natal"/)
+        expect(themeButtons(html).some((b) => b.pressed)).toBe(true)
+    })
+
+    it('fora dos eventos não há cartão de evento', () => {
+        expect(render(NONE)).not.toContain('data-season-card')
+    })
+
+    it('no Natal escuro não avisa contraste: o texto do botão é escuro, não branco', () => {
+        const natal = new Date(2026, 11, 10, 12)
+        const a: Appearance = { ...NONE, mode: 'dark' }
+        const html = render(a, { season: 'natal', resolved: resolveAppearance(a, false, natal) })
+        expect(html).not.toContain('difícil de ler')
+        expect(html).toContain('Neste período (Natal)')
     })
 })

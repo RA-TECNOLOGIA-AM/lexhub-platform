@@ -22,7 +22,7 @@ type ColumnChartProps = {
     tooltip?: boolean // caixa com o valor de cada parte ao passar o cursor (ou focar) numa coluna
     colorOf?: (index: number) => string | undefined // cor própria de uma coluna (só com uma série; ex.: acima da média)
     reference?: { value: number; label: string } // linha tracejada horizontal (ex.: média da equipe), como a do LineChart
-    gradient?: boolean // colunas em degradê (mais escuro embaixo)
+    gradient?: boolean // colunas em degradê (mais escuro embaixo); padrão: sim, como todos os gráficos
     axis?: boolean // números do eixo vertical (padrão: sim)
     // Linha por cima das colunas, numa faixa própria no alto (escala própria, sem eixo; o valor em cada ponto).
     // Ex.: crescimento % sobre o ano anterior. null = sem ponto naquela coluna.
@@ -52,7 +52,7 @@ export function ColumnChart({
     tooltip = false,
     colorOf,
     reference,
-    gradient = false,
+    gradient = true,
     axis = true,
     line,
 }: ColumnChartProps) {

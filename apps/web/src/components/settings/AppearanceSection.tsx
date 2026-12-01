@@ -1,5 +1,7 @@
 import { useAppearance } from '../../contexts/appearance-context.ts'
 import { resolveAppearance } from '../../lib/appearance.ts'
+import { SEASON_NAMES } from '../../lib/seasons.ts'
+import { SEASON_PALETTES } from '../../lib/seasonThemes.ts'
 import { DEFAULT_THEME, isValidThemeId, THEME_PRESETS, themePreview } from '../../lib/themeEngine.ts'
 import type { ThemeMode } from '../../types/index.ts'
 import { Icon } from '../ui/Icon.tsx'
@@ -19,7 +21,7 @@ const GALLERIES: { mode: ThemeMode; title: string; hint: string }[] = [
 // Módulo: Configurações → Aparência (igual ao LexFlow): Modo, Cor de destaque e as galerias de tema claro
 // e escuro. Tudo aplica na hora e fica salvo na conta (AppearanceProvider).
 export function AppearanceSection() {
-    const { appearance, resolved, setMode, setTheme, setAccent, saveError } = useAppearance()
+    const { appearance, resolved, setMode, setTheme, setAccent, season, restoreSeason, saveError } = useAppearance()
 
     // O tema escolhido em cada modo (ou o padrão) e o destaque resolvido para cada miniatura.
     const chosen = (mode: ThemeMode) =>
@@ -31,6 +33,16 @@ export function AppearanceSection() {
         accent: accentFor(mode, themeId),
     })
     const activeTheme = THEME_PRESETS.find((t) => t.id === resolved.themeId)
+    // Miniatura do tema da data no modo atual (mesmas cores que o tema aplica).
+    const seasonPreview = season && {
+        bg: SEASON_PALETTES[season][resolved.mode].bg,
+        sidebar: SEASON_PALETTES[season][resolved.mode].side,
+        sideText: SEASON_PALETTES[season][resolved.mode].sideText,
+        card: SEASON_PALETTES[season][resolved.mode].surface,
+        text: SEASON_PALETTES[season][resolved.mode].text,
+        border: SEASON_PALETTES[season][resolved.mode].border,
+        accent: SEASON_PALETTES[season][resolved.mode].accent,
+    }
 
     return (
         <div className="settings-stack settings-appearance">
@@ -69,10 +81,33 @@ export function AppearanceSection() {
                         accent={appearance.accent}
                         accentHex={resolved.accentHex}
                         themeAccentHex={activeTheme?.accent ?? resolved.accentHex}
+                        onAccentHex={
+                            resolved.season ? SEASON_PALETTES[resolved.season][resolved.mode].onAccent : undefined
+                        }
                         onChange={setAccent}
                     />
                 </section>
             </div>
+
+            {/* Tema do mês: durante a data ele é o padrão; escolher outro tema ou cor dispensa só esta data. */}
+            {season && seasonPreview && (
+                <section className="settings-block">
+                    <h3 className="settings-block-title">Tema do mês</h3>
+                    <p className="small muted">
+                        Neste período ({SEASON_NAMES[season]}) o hub usa o tema da data. Escolher outro tema ou cor vale
+                        até o fim dele; na próxima data comemorativa o tema dela volta.
+                    </p>
+                    <div className="settings-gallery">
+                        <ThemeCard
+                            preview={seasonPreview}
+                            label={`Tema de ${SEASON_NAMES[season]}`}
+                            selected={resolved.season !== null}
+                            data={{ 'data-season-card': season }}
+                            onSelect={restoreSeason}
+                        />
+                    </div>
+                </section>
+            )}
 
             {GALLERIES.map((g) => (
                 <section key={g.mode} className="settings-block">
@@ -84,7 +119,7 @@ export function AppearanceSection() {
                                 key={t.id}
                                 preview={previewOf(g.mode, t.id)}
                                 label={t.name}
-                                selected={chosen(g.mode) === t.id}
+                                selected={!resolved.season && chosen(g.mode) === t.id}
                                 data={{ 'data-theme-id': t.id }}
                                 onSelect={() => setTheme(g.mode, t.id)}
                             />

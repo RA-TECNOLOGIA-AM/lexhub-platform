@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { arcPath, pieSlices, spreadColumn } from '../../lib/charts.ts'
 import { fmt } from '../../lib/format.ts'
 import { CountUp } from '../ui/CountUp.tsx'
 import { ChartEmpty } from './ChartCard.tsx'
+import { ShadeGradient } from './ShadeGradient.tsx'
 import { useWidth } from './useWidth.ts'
 
 type PieChartProps = {
@@ -58,6 +59,7 @@ export function PieChart({
     onHover,
 }: PieChartProps) {
     const [ref, width] = useWidth<HTMLDivElement>()
+    const gradId = useId().replace(/:/g, '') // degradês das fatias (ShadeGradient)
     const [hoverLocal, setHoverLocal] = useState<string | null>(null)
     const hover = hoverProp !== undefined ? hoverProp : hoverLocal
     const setHover = (name: string | null) => {
@@ -78,6 +80,9 @@ export function PieChart({
     const atual = slices.find((s) => s.name === hover)
     const fixed = new Map(items.map((p) => [p.name, p.color]))
     const fill = (name: string, k: number, others: number) => (others ? REST : (fixed.get(name) ?? color(k)))
+    // Brilho: cada cor de fatia ganha um degradê (ShadeGradient); a legenda continua com a cor chapada.
+    const cores = [...new Set(slices.map((s, k) => fill(s.name, k, s.others)))]
+    const shade = (name: string, k: number, others: number) => `url(#${gradId}-${cores.indexOf(fill(name, k, others))})`
     // Cabem os rótulos? O mais comprido de cada lado ('NOME 65 (11,8%)') + a folga até a rosca.
     const valorRotulo = (s: (typeof slices)[number]) => `${format(s.value)} (${fmt.dec1(s.share)}%)`
     const nomeRotulo = (s: (typeof slices)[number]) => {
@@ -140,6 +145,11 @@ export function PieChart({
                     role="group"
                     aria-label={slices.map((s) => `${s.name}: ${format(s.value)} (${fmt.dec1(s.share)}%)`).join('; ')}
                 >
+                    <defs>
+                        {cores.map((cor, i) => (
+                            <ShadeGradient key={cor} id={`${gradId}-${i}`} color={cor} />
+                        ))}
+                    </defs>
                     {slices.map((s, k) => {
                         const mid = mids[k]
                         const on = hover === s.name || (hover === null && !s.others && isSel(s.name))
@@ -152,7 +162,7 @@ export function PieChart({
                                 className={`pie-slice${dim ? ' dim' : ''}${clickable ? ' clickable' : ''}`}
                                 d={arcPath(cx, cy, r, s.start, s.end, inner)}
                                 transform={`translate(${(Math.cos(mid) * pop).toFixed(2)} ${(Math.sin(mid) * pop).toFixed(2)})`}
-                                style={{ fill: fill(s.name, k, s.others) }}
+                                style={{ fill: shade(s.name, k, s.others) }}
                                 role={clickable ? 'button' : undefined}
                                 tabIndex={0}
                                 aria-label={`${clickable ? `${selectLabel} ` : ''}${s.name}: ${format(s.value)} (${fmt.dec1(s.share)}%)`}

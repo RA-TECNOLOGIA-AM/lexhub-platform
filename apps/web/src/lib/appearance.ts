@@ -5,6 +5,9 @@
 //   e o destaque, como variáveis inline. Claro/Escuro Padrão com "Do tema" não escrevem nada (visual atual).
 // - Cópia no localStorage (APPEARANCE_KEY): a escolha + as variáveis já calculadas dos dois modos, para o
 //   index.html aplicar antes do React, sem piscar. A escolha "de verdade" fica na conta (app.profiles).
+// - Tema do mês (lib/seasons.ts + lib/seasonThemes.ts): numa data comemorativa o tema da data é o padrão e
+//   substitui o tema escolhido, a não ser que a pessoa tenha dispensado ESTE evento (a.dismissed).
+//   Sem data informada (today = null) nunca aplica.
 
 import type { Appearance, ThemeMode } from '../types/index.ts'
 import {
@@ -19,6 +22,8 @@ import {
     resolveAccentHex,
     type ThemePreset,
 } from './themeEngine.ts'
+import { activeSeason, SEASON_KEY_PATTERN, seasonKey, type SeasonId } from './seasons.ts'
+import { seasonAccent, seasonVars } from './seasonThemes.ts'
 
 export const APPEARANCE_KEY = 'lexhub.appearance'
 const LEGACY_THEME_KEY = 'lexhub.theme' // só o modo, gravado pelo botão sol/lua antigo
@@ -59,6 +64,10 @@ export const MANAGED_VARS = [
     '--loader-bg',
     '--loader-logo',
     '--loader-glow',
+    // Gráficos: só o Tema do mês escreve (temas normais deixam a cor da marca, ver appearance.test.ts).
+    '--chart-brand',
+    '--chart-3',
+    '--chart-brand-light',
 ] as const
 
 export type CssVars = Record<string, string>
@@ -68,6 +77,7 @@ export type ResolvedAppearance = {
     themeId: string
     accentHex: string // o destaque que vale agora (mostrado na faixa da Cor de destaque)
     vars: CssVars // só as que mudam algo; vazio = visual do tokens.css
+    season: SeasonId | null // data comemorativa aplicada agora; null = nenhuma (ou desligado)
 }
 
 type Storage = { getItem(key: string): string | null; setItem(key: string, value: string): void }
@@ -80,20 +90,32 @@ export function normalizeAppearance(a: Partial<Appearance> | null | undefined): 
         light: isValidThemeId(a.light, 'light') ? a.light! : null,
         dark: isValidThemeId(a.dark, 'dark') ? a.dark! : null,
         accent: isValidAccentId(a.accent) ? a.accent!.toLowerCase() : null,
+        // Só quando vem no formato evento-ano: conta antiga (sem o campo) continua idêntica a "sem escolha".
+        ...(typeof a.dismissed === 'string' && SEASON_KEY_PATTERN.test(a.dismissed) ? { dismissed: a.dismissed } : {}),
     }
 }
 
-export function resolveAppearance(a: Appearance, systemDark: boolean): ResolvedAppearance {
+export function resolveAppearance(a: Appearance, systemDark: boolean, today: Date | null = null): ResolvedAppearance {
     const mode: ThemeMode = a.mode ?? (systemDark ? 'dark' : 'light')
-    return resolveMode(a, mode)
+    return resolveMode(a, mode, today)
 }
 
-function resolveMode(a: Appearance, mode: ThemeMode): ResolvedAppearance {
+function resolveMode(a: Appearance, mode: ThemeMode, today: Date | null): ResolvedAppearance {
     const theme = findTheme(isValidThemeId(a[mode], mode) ? a[mode] : DEFAULT_THEME[mode])!
+    const season = today && seasonKey(today) !== a.dismissed ? activeSeason(today) : null
+    if (season) {
+        return {
+            mode,
+            themeId: theme.id,
+            accentHex: seasonAccent(season, mode),
+            vars: seasonVars(season, mode),
+            season,
+        }
+    }
     const accentHex = resolveAccentHex(a.accent, theme.accent)
     const vars: CssVars = theme.builtIn ? {} : { ...neutralVars(theme), ...loaderVars(theme, accentHex) }
     if (!theme.builtIn || !isThemeAccent(a.accent)) Object.assign(vars, accentVars(accentHex))
-    return { mode, themeId: theme.id, accentHex, vars }
+    return { mode, themeId: theme.id, accentHex, vars, season: null }
 }
 
 // Cores do motor → tokens do LexHub. As camadas do LexFlow se distribuem diferente em cada modo
@@ -177,7 +199,8 @@ function mix(a: string, b: string): string {
 
 // Conta com alguma escolha manda; conta vazia não apaga o que este aparelho já tinha.
 export function pickAppearance(local: Appearance, account: Appearance): Appearance {
-    const hasAny = account.mode || account.light || account.dark || account.accent
+    const hasAny =
+        account.mode || account.light || account.dark || account.accent || typeof account.dismissed === 'string'
     return hasAny ? account : local
 }
 
@@ -194,9 +217,13 @@ export function readCachedAppearance(storage: Pick<Storage, 'getItem'> | null = 
     }
 }
 
-export function cacheAppearance(a: Appearance, storage: Pick<Storage, 'setItem'> | null = safeLocal()): void {
+export function cacheAppearance(
+    a: Appearance,
+    storage: Pick<Storage, 'setItem'> | null = safeLocal(),
+    today: Date | null = null,
+): void {
     try {
-        const value = { prefs: a, light: resolveMode(a, 'light').vars, dark: resolveMode(a, 'dark').vars }
+        const value = { prefs: a, light: resolveMode(a, 'light', today).vars, dark: resolveMode(a, 'dark', today).vars }
         storage?.setItem(APPEARANCE_KEY, JSON.stringify(value))
     } catch {
         // sem storage: vale enquanto a página estiver aberta (e a conta guarda a escolha)

@@ -16,6 +16,8 @@ import { FullscreenToggle } from './FullscreenToggle.tsx'
 import { SidebarToggle } from './SidebarToggle.tsx'
 import { SupportBanner } from './SupportBanner.tsx'
 import { Notice } from '../ui/Notice.tsx'
+import { ChristmasParade } from './ChristmasParade.tsx'
+import { SeasonOrnament } from './SeasonOrnament.tsx'
 import { TopbarSlotContext } from './topbar-slot.ts'
 import { activeItem, menuPermissions, NAV_SECTIONS, pathOf, visibleItems } from '../../navigation.ts'
 import { useAsync } from '../../hooks/useAsync.ts'
@@ -218,6 +220,8 @@ export function AppLayout() {
                     >
                         <Icon name="menu" />
                     </button>
+                    {/* Tema do mês: enfeite da data comemorativa (some fora das datas ou se a pessoa dispensou). */}
+                    <SeasonOrnament />
                     {/* Nome da página atual (ex.: dashboard); também empurra o resto da topbar para a direita. */}
                     <div className="topbar-spacer topbar-start" ref={setTopbarStart} />
                     {/* Só no modo mock: em modo api os dados vêm da API V2. */}
@@ -238,6 +242,8 @@ export function AppLayout() {
                     <ThemeToggle />
                     <SettingsButton />
                     <ProfileMenu user={user} />
+                    {/* Natal: desfile secreto (digitar "hohoho" fora de campos; "chega" para). */}
+                    <ChristmasParade />
                 </header>
 
                 <main className="content">

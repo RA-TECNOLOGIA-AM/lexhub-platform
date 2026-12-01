@@ -1,5 +1,7 @@
+import { useId } from 'react'
 import { fmt } from '../../lib/format.ts'
 import { CountUp } from '../ui/CountUp.tsx'
+import { ShadeGradient } from './ShadeGradient.tsx'
 
 type GaugeChartProps = {
     value: number // na escala de min a max (padrão: 0–100, em %)
@@ -30,6 +32,7 @@ export function GaugeChart({
     const span = max - min || 1
     const frac = (x: number) => Math.min(1, Math.max(0, (x - min) / span)) // 0 = esquerda, 1 = direita
     const v = frac(value)
+    const gradId = useId().replace(/:/g, '')
     const stroke = 30
     const r = size / 2 - stroke / 2 - 2
     const cx = size / 2
@@ -53,12 +56,15 @@ export function GaugeChart({
                 role="img"
                 aria-label={`${format(value)}${caption ? ` (${caption})` : ''}`}
             >
+                <defs>
+                    <ShadeGradient id={gradId} color={color} horizontal />
+                </defs>
                 <path className="gauge-track" d={arc} strokeWidth={stroke} />
                 <path
                     className="gauge-fill"
                     d={arc}
                     strokeWidth={stroke}
-                    style={{ stroke: color }}
+                    style={{ stroke: `url(#${gradId})` }}
                     strokeDasharray={`${v * half} ${half}`}
                 />
                 {m && <line className="gauge-marker" x1={m[0].x} y1={m[0].y} x2={m[1].x} y2={m[1].y} />}

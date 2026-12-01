@@ -188,3 +188,68 @@ describe('applyAppearance', () => {
         expect(props.size).toBe(0)
     })
 })
+
+describe('tema sazonal', () => {
+    const NATAL = new Date(2026, 11, 10, 12)
+    const AGOSTO = new Date(2026, 7, 10, 12)
+
+    it('sem data (today omitido) nunca aplica tema sazonal', () => {
+        const r = resolveAppearance(NONE, false)
+        expect(r.season).toBeNull()
+        expect(r.vars).toEqual({})
+    })
+
+    it('no Natal o tema da data é o padrão e passa por cima do tema e da cor que a pessoa já tinha', () => {
+        const a: Appearance = { mode: 'dark', light: null, dark: 'dark-dracula', accent: '#2563eb' }
+        const r = resolveAppearance(a, false, NATAL)
+        expect(r.season).toBe('natal')
+        expect(r.mode).toBe('dark')
+        expect(r.vars['--bg']).toBe('#240709')
+        expect(r.accentHex).toBe('#f07a70')
+        expect(Object.keys(r.vars).sort()).toEqual([...MANAGED_VARS].sort())
+    })
+
+    it('quem dispensou este Natal volta ao tema escolhido', () => {
+        const a: Appearance = { ...NONE, mode: 'dark', dark: 'dark-dracula', dismissed: 'natal-2026' }
+        const off = resolveAppearance(a, false, NATAL)
+        const plain = resolveAppearance({ ...NONE, mode: 'dark', dark: 'dark-dracula' }, false)
+        expect(off.season).toBeNull()
+        expect(off.vars).toEqual(plain.vars)
+    })
+
+    it('dispensar um evento não vale para o próximo (Natal do ano seguinte ou Ano Novo)', () => {
+        const a: Appearance = { ...NONE, dismissed: 'natal-2025' }
+        expect(resolveAppearance(a, false, NATAL).season).toBe('natal')
+        const b: Appearance = { ...NONE, dismissed: 'natal-2026' }
+        expect(resolveAppearance(b, false, new Date(2026, 11, 29, 12)).season).toBe('anonovo')
+    })
+
+    it('mês sem data (agosto) fica no tema normal', () => {
+        expect(resolveAppearance(NONE, false, AGOSTO)).toEqual(resolveAppearance(NONE, false))
+    })
+
+    it('normalize guarda dismissed só no formato evento-ano (conta antiga continua igual a NONE)', () => {
+        expect(normalizeAppearance({ ...NONE, dismissed: 'natal-2026' })).toEqual({ ...NONE, dismissed: 'natal-2026' })
+        expect(normalizeAppearance(NONE)).toEqual(NONE)
+        expect(normalizeAppearance({ ...NONE, dismissed: 'Natal!' })).toEqual(NONE)
+        expect(normalizeAppearance({ ...NONE, dismissed: null })).toEqual(NONE)
+        expect('dismissed' in normalizeAppearance(NONE)).toBe(false)
+    })
+
+    it('conta que só dispensou um evento conta como escolha', () => {
+        const local: Appearance = { ...NONE, mode: 'dark' }
+        const account: Appearance = { ...NONE, dismissed: 'natal-2026' }
+        expect(pickAppearance(local, account)).toEqual(account)
+    })
+
+    it('a cópia local guarda as variáveis da data (o index.html aplica sem piscar)', () => {
+        const storage = memory()
+        cacheAppearance(NONE, storage, NATAL)
+        const saved = JSON.parse(storage.data[APPEARANCE_KEY]) as {
+            light: Record<string, string>
+            dark: Record<string, string>
+        }
+        expect(saved.dark['--bg']).toBe('#240709')
+        expect(saved.light['--accent']).toBe('#b3261e')
+    })
+})
