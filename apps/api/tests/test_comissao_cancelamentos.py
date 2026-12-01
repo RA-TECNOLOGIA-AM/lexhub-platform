@@ -1,6 +1,10 @@
 from datetime import date
 
-from app.analyses.NG.comercial_lexpre import STATUS_ASSINADO_ID
+from app.analyses.NG.comercial_lexpre import (
+    STATUS_ASSINADO_ID,
+    _valor_am_por_componente,
+    build_mapa_valor_rubrica_associada,
+)
 from app.analyses.NG.comissao_lexpre import (
     get_desconto_cancelamentos_periodo_anterior,
     listar_demandas_canceladas_desconto,
@@ -107,8 +111,6 @@ def test_sem_regra_nao_ha_desconto():
 def test_valor_da_associada_e_o_da_demanda_nao_o_do_nome():
     """O mesmo nome (SEGURO) existe em vários escritórios com valores diferentes: cada demanda usa o da
     associada dela, não o da última linha da query (o SEGURO do LAAM saía a R$1,00 do NGAM)."""
-    from app.analyses.NG.comercial_lexpre import _valor_am_por_componente, build_mapa_valor_rubrica_associada
-
     mapa = build_mapa_valor_rubrica_associada(
         [
             {"DEMANDA_ID": 20, "RUBRICA_ASSOCIADA_NOME": "SEGURO", "RUBRICA_ASSOCIADA_VALOR_AM": 5.0},  # LAAM
