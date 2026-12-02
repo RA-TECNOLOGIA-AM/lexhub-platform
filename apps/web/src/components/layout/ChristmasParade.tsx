@@ -8,6 +8,8 @@ import { Icon } from '../ui/Icon.tsx'
 // - Na topbar: Papai Noel no trenó (a rena na frente) cruzando e presentes pulando.
 // - Boneco de neve logo depois do nome da página: <html data-xmas> liga um ::after no .topbar-start (CSS).
 // - Neve caindo na página toda (portal no <body>).
+// - Ao carregar a página: um trenó grande cruza a tela uma vez (SantaFlyover, portal no <body>);
+//   enquanto ele voa, o trenó da topbar sai e volta quando o arco termina.
 // Comando secreto só para a música (public/audio/natal), em loop: digitar "hohoho" fora de campos toca
 // (a tecla libera o som no navegador) e mostra o botão de som na topbar; "chega" para e tira o botão.
 // Os desenhos são decorativos: aria-hidden e sem cliques (pointer-events: none).
@@ -16,6 +18,7 @@ export function ChristmasParade() {
     const isNatal = resolved.season === 'natal'
     const [unlocked, setUnlocked] = useState(false) // "hohoho" digitado (até "chega" ou recarregar)
     const [music, setMusic] = useState(true)
+    const [flyover, setFlyover] = useState(true) // voo grande: uma vez a cada carregamento da página
     const musicOn = isNatal && unlocked && music
 
     const feed = useMemo(
@@ -64,7 +67,8 @@ export function ChristmasParade() {
     if (!isNatal) return null
     return (
         <>
-            <ParadeArt />
+            <ParadeArt sleigh={!flyover} />
+            {flyover && createPortal(<SantaFlyover onDone={() => setFlyover(false)} />, document.body)}
             {unlocked && <MusicButton playing={music} onToggle={() => setMusic((m) => !m)} />}
             {createPortal(<SnowArt />, document.body)}
         </>
@@ -77,181 +81,195 @@ const GIFTS = [
     { box: '#f2c14e', ribbon: '#c62828' },
 ]
 
-export function ParadeArt() {
+// Desenho do trenó (Papai Noel atrás, rena na frente). `idp` prefixa os ids dos degradês: dois trenós
+// na mesma página (topbar + voo) não podem repetir id.
+export function SleighSvg({
+    className,
+    width,
+    height,
+    idp,
+}: {
+    className: string
+    width: number
+    height: number
+    idp: string
+}) {
     return (
-        <div className="xmas-parade" aria-hidden="true">
-            <svg className="xmas-sleigh" viewBox="0 0 132 46" width="144" height="51">
-                <defs>
-                    <linearGradient id="xmas-red" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stopColor="#e5483f" />
-                        <stop offset="1" stopColor="#9e1b1b" />
-                    </linearGradient>
-                    <linearGradient id="xmas-gold" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0" stopColor="#b8862b" />
-                        <stop offset="0.5" stopColor="#ffe08a" />
-                        <stop offset="1" stopColor="#c9952f" />
-                    </linearGradient>
-                    <linearGradient id="xmas-fur" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stopColor="#b07a45" />
-                        <stop offset="1" stopColor="#7a4a22" />
-                    </linearGradient>
-                    <radialGradient id="xmas-glow">
-                        <stop offset="0" stopColor="#ff6b5e" stopOpacity="0.9" />
-                        <stop offset="1" stopColor="#ff6b5e" stopOpacity="0" />
-                    </radialGradient>
-                </defs>
-                {/* Rastro de brilhos atrás do trenó */}
-                <g className="xmas-trail" fill="#ffe08a">
-                    <path d="M-6 30l1 -2.5 1 2.5 2.5 1 -2.5 1 -1 2.5 -1 -2.5 -2.5 -1z" />
-                    <path d="M-14 24l.7 -1.8.7 1.8 1.8.7 -1.8.7 -.7 1.8 -.7 -1.8 -1.8 -.7z" opacity="0.7" />
-                    <circle cx="-20" cy="33" r="0.9" opacity="0.5" />
+        <svg className={className} viewBox="0 0 132 46" width={width} height={height}>
+            <defs>
+                <linearGradient id={`${idp}-red`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#e5483f" />
+                    <stop offset="1" stopColor="#9e1b1b" />
+                </linearGradient>
+                <linearGradient id={`${idp}-gold`} x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stopColor="#b8862b" />
+                    <stop offset="0.5" stopColor="#ffe08a" />
+                    <stop offset="1" stopColor="#c9952f" />
+                </linearGradient>
+                <linearGradient id={`${idp}-fur`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#b07a45" />
+                    <stop offset="1" stopColor="#7a4a22" />
+                </linearGradient>
+                <radialGradient id={`${idp}-glow`}>
+                    <stop offset="0" stopColor="#ff6b5e" stopOpacity="0.9" />
+                    <stop offset="1" stopColor="#ff6b5e" stopOpacity="0" />
+                </radialGradient>
+            </defs>
+            {/* Rastro de brilhos atrás do trenó */}
+            <g className="xmas-trail" fill="#ffe08a">
+                <path d="M-6 30l1 -2.5 1 2.5 2.5 1 -2.5 1 -1 2.5 -1 -2.5 -2.5 -1z" />
+                <path d="M-14 24l.7 -1.8.7 1.8 1.8.7 -1.8.7 -.7 1.8 -.7 -1.8 -1.8 -.7z" opacity="0.7" />
+                <circle cx="-20" cy="33" r="0.9" opacity="0.5" />
+            </g>
+            <g className="xmas-bob">
+                {/* Trenó com o Papai Noel (atrás) */}
+                <g data-part="treno" data-x="2">
+                    {/* Saco de presentes */}
+                    <path d="M6 22q-2 -10 6 -12q7 -1 8 6l1 6z" fill="#7a5230" />
+                    <path d="M10 11q2 -3 5 -1" stroke="#5a3a1e" strokeWidth="1.2" fill="none" />
+                    <rect x="12" y="6" width="5" height="5" rx="0.6" fill="#1e7a46" />
+                    <rect x="14" y="6" width="1" height="5" fill="#f2c14e" />
+                    {/* Papai Noel: casaco, cinto, braço nas rédeas */}
+                    <ellipse cx="29" cy="21" rx="8" ry="7.5" fill={`url(#${idp}-red)`} />
+                    <rect x="21.5" y="20" width="15" height="2.6" fill="#1c1a17" />
+                    <rect
+                        x="27.3"
+                        y="19.6"
+                        width="3.4"
+                        height="3.4"
+                        rx="0.5"
+                        fill="none"
+                        stroke={`url(#${idp}-gold)`}
+                        strokeWidth="1"
+                    />
+                    <path
+                        d="M33 17q5 1 7 4"
+                        stroke={`url(#${idp}-red)`}
+                        strokeWidth="3.4"
+                        strokeLinecap="round"
+                        fill="none"
+                    />
+                    <circle cx="40.5" cy="21.5" r="1.8" fill="#1c1a17" />
+                    {/* Rosto, barba e gorro */}
+                    <circle cx="30" cy="10.5" r="4.6" fill="#f6cfb2" />
+                    <circle cx="32.6" cy="11.4" r="1.1" fill="#f19c8f" opacity="0.8" />
+                    <circle cx="31.4" cy="9.6" r="0.6" fill="#1c1a17" />
+                    <path
+                        d="M25.4 10q-1 7 4.6 8.6q5.6 -1.6 4.6 -8.6q-2 2.6 -4.6 2.4q-2.6.2 -4.6 -2.4z"
+                        fill="#ffffff"
+                    />
+                    <path d="M28.5 12.6q1.5 -.9 3 0" stroke="#e7ecf2" strokeWidth="1" fill="none" />
+                    <path
+                        d="M25.4 7.6q1 -6.6 7.6 -5.2q3.6 1 3.4 6.4q-1.6 -3.6 -4.6 -3.6q-3.6 0 -6.4 2.4z"
+                        fill={`url(#${idp}-red)`}
+                    />
+                    <path
+                        d="M36.4 8.8q2.4 1 2.2 3.4"
+                        stroke="#c62828"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        fill="none"
+                    />
+                    <circle cx="38.6" cy="12.8" r="1.8" fill="#ffffff" />
+                    <rect x="24.6" y="6.4" width="11.4" height="2.6" rx="1.3" fill="#ffffff" />
+                    {/* Corpo do trenó, com friso dourado e voluta */}
+                    <path d="M4 22h38q6 0 6 6v3q0 6 -6 6H14q-9 0 -11 -8z" fill={`url(#${idp}-red)`} />
+                    <path d="M5 24.5h37q4 0 4 4" stroke={`url(#${idp}-gold)`} strokeWidth="1.2" fill="none" />
+                    <path
+                        d="M4 22q-4 -1 -3 -5q1 -3 4 -2q2 1 1 3"
+                        stroke={`url(#${idp}-gold)`}
+                        strokeWidth="1.6"
+                        fill="none"
+                        strokeLinecap="round"
+                    />
+                    <path d="M16 30q3 -3 6 0q3 3 6 0" stroke="#ffe08a" strokeWidth="0.9" fill="none" opacity="0.8" />
+                    {/* Esqui */}
+                    <path d="M14 37v4M38 37v4" stroke={`url(#${idp}-gold)`} strokeWidth="1.4" />
+                    <path
+                        d="M3 41h45q6 0 7 -5"
+                        stroke={`url(#${idp}-gold)`}
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        fill="none"
+                    />
                 </g>
-                <g className="xmas-bob">
-                    {/* Trenó com o Papai Noel (atrás) */}
-                    <g data-part="treno" data-x="2">
-                        {/* Saco de presentes */}
-                        <path d="M6 22q-2 -10 6 -12q7 -1 8 6l1 6z" fill="#7a5230" />
-                        <path d="M10 11q2 -3 5 -1" stroke="#5a3a1e" strokeWidth="1.2" fill="none" />
-                        <rect x="12" y="6" width="5" height="5" rx="0.6" fill="#1e7a46" />
-                        <rect x="14" y="6" width="1" height="5" fill="#f2c14e" />
-                        {/* Papai Noel: casaco, cinto, braço nas rédeas */}
-                        <ellipse cx="29" cy="21" rx="8" ry="7.5" fill="url(#xmas-red)" />
-                        <rect x="21.5" y="20" width="15" height="2.6" fill="#1c1a17" />
-                        <rect
-                            x="27.3"
-                            y="19.6"
-                            width="3.4"
-                            height="3.4"
-                            rx="0.5"
-                            fill="none"
-                            stroke="url(#xmas-gold)"
-                            strokeWidth="1"
-                        />
+                {/* Rédeas com guizos */}
+                <path d="M41 21.5Q70 28 100 22" stroke="#6b4423" strokeWidth="1" fill="none" />
+                <circle cx="58" cy="25.2" r="1.3" fill={`url(#${idp}-gold)`} />
+                <circle cx="74" cy="25.6" r="1.3" fill={`url(#${idp}-gold)`} />
+                {/* Rena na frente, puxando (nariz vermelho aceso, galhada) */}
+                <g data-part="rena" data-x="76">
+                    <path d="M80 26q-4 -2 -5 1" stroke="#7a4a22" strokeWidth="2" strokeLinecap="round" fill="none" />
+                    <g className="xmas-legs-back">
                         <path
-                            d="M33 17q5 1 7 4"
-                            stroke="url(#xmas-red)"
-                            strokeWidth="3.4"
-                            strokeLinecap="round"
-                            fill="none"
-                        />
-                        <circle cx="40.5" cy="21.5" r="1.8" fill="#1c1a17" />
-                        {/* Rosto, barba e gorro */}
-                        <circle cx="30" cy="10.5" r="4.6" fill="#f6cfb2" />
-                        <circle cx="32.6" cy="11.4" r="1.1" fill="#f19c8f" opacity="0.8" />
-                        <circle cx="31.4" cy="9.6" r="0.6" fill="#1c1a17" />
-                        <path
-                            d="M25.4 10q-1 7 4.6 8.6q5.6 -1.6 4.6 -8.6q-2 2.6 -4.6 2.4q-2.6.2 -4.6 -2.4z"
-                            fill="#ffffff"
-                        />
-                        <path d="M28.5 12.6q1.5 -.9 3 0" stroke="#e7ecf2" strokeWidth="1" fill="none" />
-                        <path
-                            d="M25.4 7.6q1 -6.6 7.6 -5.2q3.6 1 3.4 6.4q-1.6 -3.6 -4.6 -3.6q-3.6 0 -6.4 2.4z"
-                            fill="url(#xmas-red)"
-                        />
-                        <path
-                            d="M36.4 8.8q2.4 1 2.2 3.4"
-                            stroke="#c62828"
+                            d="M84 30l-4 7l-3 1M89 31l-1 8"
+                            stroke="#7a4a22"
                             strokeWidth="2.2"
                             strokeLinecap="round"
                             fill="none"
                         />
-                        <circle cx="38.6" cy="12.8" r="1.8" fill="#ffffff" />
-                        <rect x="24.6" y="6.4" width="11.4" height="2.6" rx="1.3" fill="#ffffff" />
-                        {/* Corpo do trenó, com friso dourado e voluta */}
-                        <path d="M4 22h38q6 0 6 6v3q0 6 -6 6H14q-9 0 -11 -8z" fill="url(#xmas-red)" />
-                        <path d="M5 24.5h37q4 0 4 4" stroke="url(#xmas-gold)" strokeWidth="1.2" fill="none" />
                         <path
-                            d="M4 22q-4 -1 -3 -5q1 -3 4 -2q2 1 1 3"
-                            stroke="url(#xmas-gold)"
-                            strokeWidth="1.6"
-                            fill="none"
+                            d="M76 37.6l-1.6.6M87.6 39.4h-1.4"
+                            stroke="#2a1a0e"
+                            strokeWidth="2.2"
                             strokeLinecap="round"
-                        />
-                        <path
-                            d="M16 30q3 -3 6 0q3 3 6 0"
-                            stroke="#ffe08a"
-                            strokeWidth="0.9"
-                            fill="none"
-                            opacity="0.8"
-                        />
-                        {/* Esqui */}
-                        <path d="M14 37v4M38 37v4" stroke="url(#xmas-gold)" strokeWidth="1.4" />
-                        <path
-                            d="M3 41h45q6 0 7 -5"
-                            stroke="url(#xmas-gold)"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            fill="none"
                         />
                     </g>
-                    {/* Rédeas com guizos */}
-                    <path d="M41 21.5Q70 28 100 22" stroke="#6b4423" strokeWidth="1" fill="none" />
-                    <circle cx="58" cy="25.2" r="1.3" fill="url(#xmas-gold)" />
-                    <circle cx="74" cy="25.6" r="1.3" fill="url(#xmas-gold)" />
-                    {/* Rena na frente, puxando (nariz vermelho aceso, galhada) */}
-                    <g data-part="rena" data-x="76">
+                    <g className="xmas-legs-front">
                         <path
-                            d="M80 26q-4 -2 -5 1"
+                            d="M99 30l5 5l1 4M95 31l2 8"
                             stroke="#7a4a22"
-                            strokeWidth="2"
+                            strokeWidth="2.2"
                             strokeLinecap="round"
                             fill="none"
                         />
-                        <g className="xmas-legs-back">
-                            <path
-                                d="M84 30l-4 7l-3 1M89 31l-1 8"
-                                stroke="#7a4a22"
-                                strokeWidth="2.2"
-                                strokeLinecap="round"
-                                fill="none"
-                            />
-                            <path
-                                d="M76 37.6l-1.6.6M87.6 39.4h-1.4"
-                                stroke="#2a1a0e"
-                                strokeWidth="2.2"
-                                strokeLinecap="round"
-                            />
-                        </g>
-                        <g className="xmas-legs-front">
-                            <path
-                                d="M99 30l5 5l1 4M95 31l2 8"
-                                stroke="#7a4a22"
-                                strokeWidth="2.2"
-                                strokeLinecap="round"
-                                fill="none"
-                            />
-                            <path
-                                d="M105 39.4v.6M97.2 39.4v.6"
-                                stroke="#2a1a0e"
-                                strokeWidth="2.4"
-                                strokeLinecap="round"
-                            />
-                        </g>
-                        <ellipse cx="91" cy="27" rx="13" ry="6.4" fill="url(#xmas-fur)" />
-                        <ellipse cx="91" cy="30" rx="8" ry="2.6" fill="#d9b48a" opacity="0.7" />
-                        <path d="M100 25q4 -6 8 -11l4 3q-3 6 -6 11z" fill="url(#xmas-fur)" />
-                        {/* Coleira com guizo */}
-                        <path d="M100.6 23.6q3 2.2 6.4 1" stroke="#c62828" strokeWidth="2" fill="none" />
-                        <circle cx="103.6" cy="26.6" r="1.4" fill="url(#xmas-gold)" />
-                        {/* Cabeça */}
-                        <path d="M108 10.5q-4 -4.5 -7 -2.5q2.4 3.6 7 3.4z" fill="#7a4a22" />
-                        <ellipse cx="112" cy="12.6" rx="6" ry="4.4" fill="url(#xmas-fur)" />
-                        <ellipse cx="117.4" cy="14" rx="3.4" ry="2.6" fill="#c69866" />
-                        <circle cx="111.6" cy="11" r="0.9" fill="#1c1a17" />
-                        <circle cx="121" cy="13.6" r="5" fill="url(#xmas-glow)" className="xmas-nose-glow" />
-                        <circle cx="120.6" cy="13.6" r="1.9" fill="#e02b2b" />
-                        <circle cx="120.1" cy="13" r="0.6" fill="#ffffff" opacity="0.8" />
-                        {/* Galhada */}
-                        <path
-                            d="M109 8.4q-2 -4 -5 -5M106 5.2l-2.4 -.2M107.4 6.6l-.6 -3M112 8q1 -4.4 4.6 -6M114 4.6l2.6 .6M113 6l-1.2 -3"
-                            stroke="#5a3a1e"
-                            strokeWidth="1.2"
-                            strokeLinecap="round"
-                            fill="none"
-                        />
+                        <path d="M105 39.4v.6M97.2 39.4v.6" stroke="#2a1a0e" strokeWidth="2.4" strokeLinecap="round" />
                     </g>
+                    <ellipse cx="91" cy="27" rx="13" ry="6.4" fill={`url(#${idp}-fur)`} />
+                    <ellipse cx="91" cy="30" rx="8" ry="2.6" fill="#d9b48a" opacity="0.7" />
+                    <path d="M100 25q4 -6 8 -11l4 3q-3 6 -6 11z" fill={`url(#${idp}-fur)`} />
+                    {/* Coleira com guizo */}
+                    <path d="M100.6 23.6q3 2.2 6.4 1" stroke="#c62828" strokeWidth="2" fill="none" />
+                    <circle cx="103.6" cy="26.6" r="1.4" fill={`url(#${idp}-gold)`} />
+                    {/* Cabeça */}
+                    <path d="M108 10.5q-4 -4.5 -7 -2.5q2.4 3.6 7 3.4z" fill="#7a4a22" />
+                    <ellipse cx="112" cy="12.6" rx="6" ry="4.4" fill={`url(#${idp}-fur)`} />
+                    <ellipse cx="117.4" cy="14" rx="3.4" ry="2.6" fill="#c69866" />
+                    <circle cx="111.6" cy="11" r="0.9" fill="#1c1a17" />
+                    <circle cx="121" cy="13.6" r="5" fill={`url(#${idp}-glow)`} className="xmas-nose-glow" />
+                    <circle cx="120.6" cy="13.6" r="1.9" fill="#e02b2b" />
+                    <circle cx="120.1" cy="13" r="0.6" fill="#ffffff" opacity="0.8" />
+                    {/* Galhada */}
+                    <path
+                        d="M109 8.4q-2 -4 -5 -5M106 5.2l-2.4 -.2M107.4 6.6l-.6 -3M112 8q1 -4.4 4.6 -6M114 4.6l2.6 .6M113 6l-1.2 -3"
+                        stroke="#5a3a1e"
+                        strokeWidth="1.2"
+                        strokeLinecap="round"
+                        fill="none"
+                    />
                 </g>
-            </svg>
+            </g>
+        </svg>
+    )
+}
+
+// Voo grande: ao carregar a página, o trenó cruza a tela toda uma vez, subindo em arco, e some.
+// Fim da animação (onAnimationEnd) tira o desenho da página. Com movimento reduzido, nem aparece (CSS).
+export function SantaFlyover({ onDone }: { onDone: () => void }) {
+    return (
+        <div className="xmas-flyover" aria-hidden="true">
+            <div className="xmas-flyover-path" onAnimationEnd={(e) => e.target === e.currentTarget && onDone()}>
+                <SleighSvg className="xmas-flyover-sleigh" width={360} height={128} idp="xmas-fly" />
+            </div>
+        </div>
+    )
+}
+
+// `sleigh` = falso durante o voo grande: o trenó da topbar sai e volta (do começo) quando o arco termina.
+export function ParadeArt({ sleigh = true }: { sleigh?: boolean }) {
+    return (
+        <div className="xmas-parade" aria-hidden="true">
+            {sleigh && <SleighSvg className="xmas-sleigh" width={144} height={51} idp="xmas-bar" />}
             {GIFTS.map((g, i) => (
                 <svg
                     key={g.box}

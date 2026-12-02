@@ -4,7 +4,15 @@ import { AppearanceContext, type AppearanceValue } from '../../contexts/appearan
 import { resolveAppearance } from '../../lib/appearance.ts'
 import { activeSeason } from '../../lib/seasons.ts'
 import type { Appearance } from '../../types/index.ts'
-import { ChristmasParade, MUSIC_SRC, MusicButton, ParadeArt, SnowArt, SNOWMAN_SVG } from './ChristmasParade.tsx'
+import {
+    ChristmasParade,
+    MUSIC_SRC,
+    MusicButton,
+    ParadeArt,
+    SantaFlyover,
+    SnowArt,
+    SNOWMAN_SVG,
+} from './ChristmasParade.tsx'
 
 const NONE: Appearance = { mode: null, light: null, dark: null, accent: null }
 
@@ -42,6 +50,17 @@ describe('ChristmasParade', () => {
         const sleighX = Number(/data-part="treno"[^>]*data-x="(\d+)"/.exec(html)![1])
         const renaX = Number(/data-part="rena"[^>]*data-x="(\d+)"/.exec(html)![1])
         expect(renaX).toBeGreaterThan(sleighX)
+    })
+
+    it('voo grande ao carregar: trenó maior, decorativo, com ids próprios (não repete os da topbar)', () => {
+        const fly = renderToStaticMarkup(<SantaFlyover onDone={() => {}} />)
+        expect(fly).toContain('class="xmas-flyover"')
+        expect(fly).toContain('aria-hidden="true"')
+        expect(fly).toMatch(/class="xmas-flyover-sleigh"[^>]*width="360"/)
+        const bar = renderToStaticMarkup(<ParadeArt />)
+        const ids = (html: string) => [...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1])
+        expect(ids(fly).length).toBeGreaterThan(0)
+        expect(ids(fly).filter((id) => ids(bar).includes(id))).toEqual([])
     })
 
     it('neve na página toda: 40 flocos, decorativa', () => {
