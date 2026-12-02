@@ -480,3 +480,94 @@ def test_rj_so_o_escritorio_27():
     fonte = Fonte([_linha(1, escritorio=21), _linha(2, escritorio=27)])
     r = asyncio.run(m.build(_ctx(fonte, unit_ref="RJ")))
     assert r["visao_geral"]["total"] == 1
+
+
+# ---------- Exportação ----------
+
+
+def test_exporta_os_processos_ht_com_os_filtros_do_maior_valor_para_o_menor():
+    linhas = [
+        _com_campos(1, MATERIA="CONSUMIDOR"),
+        _com_campos(2, MATERIA="CONSUMIDOR", VALOR_CAUSA=Decimal(200000)),
+        _com_campos(3, MATERIA="BANCÁRIO"),
+        {**_com_campos(4, MATERIA="CONSUMIDOR"), "ID_ESCRITORIO": 21},  # outra unidade
+    ]
+    rows = asyncio.run(m.export_rows(_ctx_filtros(Fonte(linhas), {"materia_ht": ["CONSUMIDOR"]})))
+    assert [r["numero_processo"] for r in rows] == ["0002", "0001"]
+    assert all(set(r) == set(m.EXPORT.fields) for r in rows)
+
+
+def test_linha_do_relatorio():
+    r = {
+        **_linha(7, valor=123456.7, data=date(2025, 4, 3)),
+        "UF": "AM",
+        "JUIZ_1G": " Fulano ",
+        "ID_SENTENCA_MERITO_1G": 5,
+        "STATUS_2G": None,
+        "ID_ACORDAO_MERITO_2G": None,
+    }
+    linha = m.linha_export(r)
+    assert linha["valor_causa"] == "R$ 123.456,70"
+    assert linha["faixa_valor"] == "R$ 100 a 150 mil"
+    assert linha["data_distribuicao"] == date(2025, 4, 3)
+    assert linha["juiz_1g"] == "Fulano"
+    assert linha["merito_sentenca"] == "IMPROCEDENTE"
+    assert linha["resultado_sentenca"] == "Improcedente"
+    assert linha["merito_acordao"] == linha["resultado_acordao"] == linha["comarca"] == ""
+
+
+def test_exportacao_declarada_no_modulo_e_igual_ao_front():
+    """O front (pages/dashboards/high-ticket/exportFields.ts) oferece os mesmos campos, com os mesmos rótulos e na
+    mesma ordem, que a API aceita."""
+    import re
+    from pathlib import Path
+
+    assert m.MODULE.export is m.EXPORT
+    assert list(m.EXPORT.fields) == list(m.EXPORT.labels)
+    arquivo = (
+        Path(__file__).resolve().parents[2] / "web/src/pages/dashboards/high-ticket/exportFields.ts"
+    )
+    if not arquivo.exists():
+        pytest.skip("front fora do checkout")
+    front = re.findall(
+        r"slug: '([a-z_0-9]+)', label: '([^']+)'", arquivo.read_text(encoding="utf-8")
+    )
+    assert front == list(m.EXPORT.labels.items())
+
+
+# ---------- Faixa "Atenção": campos do cadastro em branco ----------
+
+
+def test_campos_faltando_na_resposta_com_os_filtros():
+    linhas = [
+        _com_campos(1, SUBFASE=None, COMARCA="  "),
+        _com_campos(1, SUBFASE=None, COMARCA="  "),  # mesmo processo repetido: uma vez
+        _com_campos(2, MATERIA="CONSUMIDOR", SUBFASE=None),  # fora do filtro de matéria
+        _com_campos(3, DATA_DISTRIBUICAO=None),
+        _com_campos(4),  # completo
+    ]
+    r = asyncio.run(m.build(_ctx_filtros(Fonte(linhas), {"materia_ht": ["BANCÁRIO"]})))
+    assert r["campos_faltando"] == [
+        {"numero_processo": "0001", "campo": "Comarca"},
+        {"numero_processo": "0001", "campo": "Subfase"},
+        {"numero_processo": "0003", "campo": "Data de distribuição"},
+    ]
+
+
+def test_relatorio_campos_faltando_uma_aba_por_campo():
+    spec = m.MODULE.export_reports["campos-faltando"]
+    assert spec.sheet_by == "campo"
+    assert spec.sheet_order == tuple(nome for nome, _ in m.CAMPOS_OBRIGATORIOS)
+    linhas = [_com_campos(1, SUBFASE=None), {**_com_campos(2, UF=None), "ID_ESCRITORIO": 21}]
+    rows = asyncio.run(spec.rows(_ctx_filtros(Fonte(linhas), {})))
+    assert rows == [
+        {
+            "numero_processo": "0001",
+            "materia": "BANCÁRIO",
+            "comarca": "MANAUS",
+            "uf": "AM",
+            "subfase": "",
+            "campo": "Subfase",
+        }
+    ]
+    assert set(rows[0]) == set(spec.fields.values())

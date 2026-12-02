@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { avisosCamposFaltando } from '../execucao/execucao.ts'
 import {
     aPartirDoAno,
     comarcasHt,
@@ -87,5 +88,19 @@ describe('ordenarRanking', () => {
         const rows = ordenarRanking([linha('A', 4, 2), linha('B', 2, 2), linha('C', 4, 4)])
         expect(rows.map((r) => r.name)).toEqual(['C', 'B', 'A'])
         expect(rows[2]).toMatchObject({ taxa: 50, pctProcedentes: 50, pctImprocedentes: 50, pctExtintos: 0 })
+    })
+})
+
+describe('faixa "Atenção" do High Ticket', () => {
+    it('a frase de cada campo, do que mais falta ao que menos', () => {
+        const itens = [
+            { numero_processo: '1', campo: 'Subfase' },
+            { numero_processo: '2', campo: 'Subfase' },
+            { numero_processo: '2', campo: 'Fase' },
+        ]
+        expect(avisosCamposFaltando(itens, 'High Ticket')).toEqual([
+            'Existem 2 processo(s) High Ticket sem a subfase!',
+            'Existem 1 processo(s) High Ticket sem a fase!',
+        ])
     })
 })

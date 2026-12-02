@@ -1,7 +1,7 @@
 import type { FilterField } from '../../../lib/filters.ts'
 import type { DashboardFilters, Meta, Point } from '../../../types/index.ts'
 import type { Fase, Juridico } from '../estrategico/estrategico.ts'
-import type { LinhaRelator } from '../julgados-acordaos/types.ts'
+import type { DadoFaltando, LinhaRelator } from '../julgados-acordaos/types.ts'
 
 // High Ticket (LexFlow, área Jurídico): processos com valor da causa inicial de R$ 50 mil ou mais
 // (app/dashboards/high_ticket.py). Não usa a etiqueta "HIGH TICKET" do LexFlow.
@@ -102,6 +102,8 @@ export type HighTicketResponse = {
     avanco_fases_relatores?: Record<Fase, RankingHt[]>
     fases_atual_relatores?: Record<Fase, RankingHt[]>
     opcoes?: Partial<Record<FiltroHt, string[]>> // valores de cada filtro em todos os processos HT da unidade
+    // A faixa "Atenção": processo HT do filtro (sem o período) e o campo do cadastro em branco. Sem = API antiga.
+    campos_faltando?: DadoFaltando[]
 }
 
 // A faixa vem pela chave (ate_100k): no painel, o rótulo dela.

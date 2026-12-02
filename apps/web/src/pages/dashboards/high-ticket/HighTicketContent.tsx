@@ -15,6 +15,8 @@ import { JuridicoSecao } from '../estrategico/JuridicoSecao.tsx'
 import { LegendaCategorias, RelatoresRanking } from '../julgados-acordaos/RelatoresRanking.tsx'
 import '../julgados-acordaos/julgados.css'
 import { MesAMes } from '../execucao/partes.tsx'
+import { avisosCamposFaltando } from '../execucao/execucao.ts'
+import { DadosFaltando } from '../julgados-acordaos/DadosFaltando.tsx'
 import type { ContentProps } from '../types.ts'
 import './highTicket.css'
 import {
@@ -59,6 +61,15 @@ export function HighTicketContent({ data, filters = {}, onFiltersChange }: Conte
         onFiltersChange && ((key: FiltroRanking, v: string) => onFiltersChange(toggleFilter(filters, key, v)))
     return (
         <div className="dsecs">
+            {/* A faixa "Atenção" dos Julgados: os processos HT do filtro (sem o período) com campo do cadastro em
+                branco; o modal lista e baixa o relatório para preencher, uma aba por campo. */}
+            <DadosFaltando
+                avisos={avisosCamposFaltando(data.campos_faltando ?? [], 'High Ticket')}
+                itens={data.campos_faltando ?? []}
+                base="processos High Ticket"
+                relatorio="campos-faltando"
+                filters={filters}
+            />
             <SecaoVisaoGeral
                 v={v}
                 faixas={filters.faixa_ht ?? []}
@@ -96,7 +107,7 @@ export function HighTicketContent({ data, filters = {}, onFiltersChange }: Conte
                 textos={{
                     eyebrow: 'High Ticket · Fluxo do período',
                     titulo: 'Avanço nas fases',
-                    sub: 'Processos HT que entraram em cada fase no período (pela data de entrada na fase). Sem situação escolhida, só ativos e suspensos. Clique em um card para explorar suas subfases.',
+                    sub: 'Processos HT que entraram em cada fase no período (pela data de entrada na fase). Sem situação escolhida, entram todas (ativo, suspenso e arquivado). Clique em um card para explorar suas subfases.',
                 }}
             />
             <JuridicoSecao
@@ -131,7 +142,7 @@ export function HighTicketContent({ data, filters = {}, onFiltersChange }: Conte
                 textos={{
                     eyebrow: 'High Ticket · Retrato atual',
                     titulo: 'Processos HT nas fases',
-                    sub: 'Retrato de agora, sem o período: todos os processos HT atualmente posicionados em cada fase. Sem situação escolhida, só ativos e suspensos.',
+                    sub: 'Retrato de agora, sem o período: todos os processos HT atualmente posicionados em cada fase. Sem situação escolhida, entram todas (ativo, suspenso e arquivado).',
                 }}
             />
         </div>
