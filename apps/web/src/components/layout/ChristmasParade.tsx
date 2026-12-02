@@ -81,40 +81,120 @@ const GIFTS = [
 export function ParadeArt() {
     return (
         <div className="xmas-parade" aria-hidden="true">
-            <svg className="xmas-sleigh" viewBox="0 0 96 34" width="144" height="51">
-                {/* Trenó com o Papai Noel (atrás) */}
-                <g data-part="treno" data-x="2">
-                    <path d="M2 18h26l2 8H4z" fill="#c62828" />
-                    <path d="M0 29q16 4 32-2" stroke="#f2c14e" strokeWidth="2" fill="none" />
-                    <circle cx="16" cy="11" r="4" fill="#f5d0b5" />
-                    <path d="M12 9l4-7 4 7z" fill="#c62828" />
-                    <circle cx="20" cy="2" r="1.5" fill="#ffffff" />
-                    <path d="M13 13q3 5 6 0" fill="#ffffff" />
+            <svg className="xmas-sleigh" viewBox="0 0 132 46" width="144" height="51">
+                <defs>
+                    <linearGradient id="xmas-red" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stopColor="#e5483f" />
+                        <stop offset="1" stopColor="#9e1b1b" />
+                    </linearGradient>
+                    <linearGradient id="xmas-gold" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0" stopColor="#b8862b" />
+                        <stop offset="0.5" stopColor="#ffe08a" />
+                        <stop offset="1" stopColor="#c9952f" />
+                    </linearGradient>
+                    <linearGradient id="xmas-fur" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stopColor="#b07a45" />
+                        <stop offset="1" stopColor="#7a4a22" />
+                    </linearGradient>
+                    <radialGradient id="xmas-glow">
+                        <stop offset="0" stopColor="#ff6b5e" stopOpacity="0.9" />
+                        <stop offset="1" stopColor="#ff6b5e" stopOpacity="0" />
+                    </radialGradient>
+                </defs>
+                {/* Rastro de brilhos atrás do trenó */}
+                <g className="xmas-trail" fill="#ffe08a">
+                    <path d="M-6 30l1 -2.5 1 2.5 2.5 1 -2.5 1 -1 2.5 -1 -2.5 -2.5 -1z" />
+                    <path d="M-14 24l.7 -1.8.7 1.8 1.8.7 -1.8.7 -.7 1.8 -.7 -1.8 -1.8 -.7z" opacity="0.7" />
+                    <circle cx="-20" cy="33" r="0.9" opacity="0.5" />
                 </g>
-                {/* Rédeas */}
-                <path d="M30 18L62 17" stroke="#8d5a2b" strokeWidth="1.2" />
-                {/* Rena na frente, puxando (nariz vermelho, galhada) */}
-                <g data-part="rena" data-x="63">
-                    <ellipse cx="72" cy="20" rx="9" ry="4.5" fill="#8d5a2b" />
-                    <path d="M65 23v6M69 24v5M76 24v5M80 23v6" stroke="#8d5a2b" strokeWidth="1.6" />
-                    <path d="M80 18l4-6" stroke="#8d5a2b" strokeWidth="3" />
-                    <ellipse cx="86" cy="11" rx="4" ry="3" fill="#8d5a2b" />
-                    <circle cx="90" cy="11" r="1.4" fill="#d32f2f" />
-                    <path d="M84 8l-2-5M84 5l-3-1M86 8l1-5M86.5 5l3-1" stroke="#6b4423" strokeWidth="1" fill="none" />
+                <g className="xmas-bob">
+                    {/* Trenó com o Papai Noel (atrás) */}
+                    <g data-part="treno" data-x="2">
+                        {/* Saco de presentes */}
+                        <path d="M6 22q-2 -10 6 -12q7 -1 8 6l1 6z" fill="#7a5230" />
+                        <path d="M10 11q2 -3 5 -1" stroke="#5a3a1e" strokeWidth="1.2" fill="none" />
+                        <rect x="12" y="6" width="5" height="5" rx="0.6" fill="#1e7a46" />
+                        <rect x="14" y="6" width="1" height="5" fill="#f2c14e" />
+                        {/* Papai Noel: casaco, cinto, braço nas rédeas */}
+                        <ellipse cx="29" cy="21" rx="8" ry="7.5" fill="url(#xmas-red)" />
+                        <rect x="21.5" y="20" width="15" height="2.6" fill="#1c1a17" />
+                        <rect x="27.3" y="19.6" width="3.4" height="3.4" rx="0.5" fill="none" stroke="url(#xmas-gold)" strokeWidth="1" />
+                        <path d="M33 17q5 1 7 4" stroke="url(#xmas-red)" strokeWidth="3.4" strokeLinecap="round" fill="none" />
+                        <circle cx="40.5" cy="21.5" r="1.8" fill="#1c1a17" />
+                        {/* Rosto, barba e gorro */}
+                        <circle cx="30" cy="10.5" r="4.6" fill="#f6cfb2" />
+                        <circle cx="32.6" cy="11.4" r="1.1" fill="#f19c8f" opacity="0.8" />
+                        <circle cx="31.4" cy="9.6" r="0.6" fill="#1c1a17" />
+                        <path d="M25.4 10q-1 7 4.6 8.6q5.6 -1.6 4.6 -8.6q-2 2.6 -4.6 2.4q-2.6.2 -4.6 -2.4z" fill="#ffffff" />
+                        <path d="M28.5 12.6q1.5 -.9 3 0" stroke="#e7ecf2" strokeWidth="1" fill="none" />
+                        <path d="M25.4 7.6q1 -6.6 7.6 -5.2q3.6 1 3.4 6.4q-1.6 -3.6 -4.6 -3.6q-3.6 0 -6.4 2.4z" fill="url(#xmas-red)" />
+                        <path d="M36.4 8.8q2.4 1 2.2 3.4" stroke="#c62828" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+                        <circle cx="38.6" cy="12.8" r="1.8" fill="#ffffff" />
+                        <rect x="24.6" y="6.4" width="11.4" height="2.6" rx="1.3" fill="#ffffff" />
+                        {/* Corpo do trenó, com friso dourado e voluta */}
+                        <path d="M4 22h38q6 0 6 6v3q0 6 -6 6H14q-9 0 -11 -8z" fill="url(#xmas-red)" />
+                        <path d="M5 24.5h37q4 0 4 4" stroke="url(#xmas-gold)" strokeWidth="1.2" fill="none" />
+                        <path d="M4 22q-4 -1 -3 -5q1 -3 4 -2q2 1 1 3" stroke="url(#xmas-gold)" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+                        <path d="M16 30q3 -3 6 0q3 3 6 0" stroke="#ffe08a" strokeWidth="0.9" fill="none" opacity="0.8" />
+                        {/* Esqui */}
+                        <path d="M14 37v4M38 37v4" stroke="url(#xmas-gold)" strokeWidth="1.4" />
+                        <path d="M3 41h45q6 0 7 -5" stroke="url(#xmas-gold)" strokeWidth="2" strokeLinecap="round" fill="none" />
+                    </g>
+                    {/* Rédeas com guizos */}
+                    <path d="M41 21.5Q70 28 100 22" stroke="#6b4423" strokeWidth="1" fill="none" />
+                    <circle cx="58" cy="25.2" r="1.3" fill="url(#xmas-gold)" />
+                    <circle cx="74" cy="25.6" r="1.3" fill="url(#xmas-gold)" />
+                    {/* Rena na frente, puxando (nariz vermelho aceso, galhada) */}
+                    <g data-part="rena" data-x="76">
+                        <path d="M80 26q-4 -2 -5 1" stroke="#7a4a22" strokeWidth="2" strokeLinecap="round" fill="none" />
+                        <g className="xmas-legs-back">
+                            <path d="M84 30l-4 7l-3 1M89 31l-1 8" stroke="#7a4a22" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+                            <path d="M76 37.6l-1.6.6M87.6 39.4h-1.4" stroke="#2a1a0e" strokeWidth="2.2" strokeLinecap="round" />
+                        </g>
+                        <g className="xmas-legs-front">
+                            <path d="M99 30l5 5l1 4M95 31l2 8" stroke="#7a4a22" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+                            <path d="M105 39.4v.6M97.2 39.4v.6" stroke="#2a1a0e" strokeWidth="2.4" strokeLinecap="round" />
+                        </g>
+                        <ellipse cx="91" cy="27" rx="13" ry="6.4" fill="url(#xmas-fur)" />
+                        <ellipse cx="91" cy="30" rx="8" ry="2.6" fill="#d9b48a" opacity="0.7" />
+                        <path d="M100 25q4 -6 8 -11l4 3q-3 6 -6 11z" fill="url(#xmas-fur)" />
+                        {/* Coleira com guizo */}
+                        <path d="M100.6 23.6q3 2.2 6.4 1" stroke="#c62828" strokeWidth="2" fill="none" />
+                        <circle cx="103.6" cy="26.6" r="1.4" fill="url(#xmas-gold)" />
+                        {/* Cabeça */}
+                        <path d="M108 10.5q-4 -4.5 -7 -2.5q2.4 3.6 7 3.4z" fill="#7a4a22" />
+                        <ellipse cx="112" cy="12.6" rx="6" ry="4.4" fill="url(#xmas-fur)" />
+                        <ellipse cx="117.4" cy="14" rx="3.4" ry="2.6" fill="#c69866" />
+                        <circle cx="111.6" cy="11" r="0.9" fill="#1c1a17" />
+                        <circle cx="121" cy="13.6" r="5" fill="url(#xmas-glow)" className="xmas-nose-glow" />
+                        <circle cx="120.6" cy="13.6" r="1.9" fill="#e02b2b" />
+                        <circle cx="120.1" cy="13" r="0.6" fill="#ffffff" opacity="0.8" />
+                        {/* Galhada */}
+                        <path
+                            d="M109 8.4q-2 -4 -5 -5M106 5.2l-2.4 -.2M107.4 6.6l-.6 -3M112 8q1 -4.4 4.6 -6M114 4.6l2.6 .6M113 6l-1.2 -3"
+                            stroke="#5a3a1e"
+                            strokeWidth="1.2"
+                            strokeLinecap="round"
+                            fill="none"
+                        />
+                    </g>
                 </g>
             </svg>
             {GIFTS.map((g, i) => (
                 <svg
                     key={g.box}
                     className="xmas-gift"
-                    viewBox="0 0 16 16"
+                    viewBox="0 0 16 18"
                     width="16"
-                    height="16"
+                    height="18"
                     style={{ left: `${42 + i * 6}%`, animationDelay: `${i * 0.35}s` }}
                 >
-                    <rect x="1" y="5" width="14" height="10" fill={g.box} />
-                    <rect x="7" y="5" width="2" height="10" fill={g.ribbon} />
-                    <rect x="0" y="3" width="16" height="3" fill={g.box} opacity="0.85" />
+                    <rect x="1.5" y="7" width="13" height="10" rx="1" fill={g.box} />
+                    <rect x="0.5" y="5" width="15" height="3.4" rx="0.8" fill={g.box} />
+                    <rect x="0.5" y="7.4" width="15" height="1" fill="#000000" opacity="0.15" />
+                    <rect x="7" y="5" width="2" height="12" fill={g.ribbon} />
+                    <path d="M8 5q-5 -5 -5 -1q0 2 5 1q5 1 5 -1q0 -4 -5 1z" fill={g.ribbon} />
+                    <rect x="2.5" y="9" width="2" height="6" rx="1" fill="#ffffff" opacity="0.2" />
                 </svg>
             ))}
         </div>

@@ -1631,10 +1631,51 @@ body:has(.export-dialog[open]) .app > .main {
     left: -150px;
     animation: xmas-fly 9s linear infinite;
 }
+.xmas-sleigh {
+    overflow: visible;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
+}
+/* Trenó sobe e desce de leve; pernas da rena galopam; nariz pisca; brilhos no rastro. */
+.xmas-bob {
+    animation: xmas-bob 1.2s ease-in-out infinite;
+}
+.xmas-legs-front,
+.xmas-legs-back {
+    transform-box: fill-box;
+    transform-origin: top;
+    animation: xmas-gallop 0.5s ease-in-out infinite alternate;
+}
+.xmas-legs-back {
+    animation-direction: alternate-reverse;
+}
+.xmas-nose-glow {
+    animation: xmas-twinkle 1s ease-in-out infinite;
+}
+.xmas-trail {
+    animation: xmas-twinkle 0.7s ease-in-out infinite;
+}
 .xmas-gift {
     position: absolute;
     bottom: 4px;
     animation: xmas-hop 1.1s ease-in-out infinite;
+}
+@keyframes xmas-bob {
+    50% {
+        transform: translateY(-2px);
+    }
+}
+@keyframes xmas-gallop {
+    from {
+        transform: rotate(-12deg);
+    }
+    to {
+        transform: rotate(12deg);
+    }
+}
+@keyframes xmas-twinkle {
+    50% {
+        opacity: 0.35;
+    }
 }
 /* Boneco de neve logo depois do nome da página (o .topbar-start já é flex). */
 :root[data-xmas] .topbar-start::after {
@@ -1686,7 +1727,12 @@ body:has(.export-dialog[open]) .app > .main {
 /* Reduzir movimento: tudo parado e sem neve (o trenó fica à direita, antes dos botões). */
 @media (prefers-reduced-motion: reduce) {
     .xmas-sleigh,
-    .xmas-gift {
+    .xmas-gift,
+    .xmas-bob,
+    .xmas-legs-front,
+    .xmas-legs-back,
+    .xmas-nose-glow,
+    .xmas-trail {
         animation: none;
     }
     .xmas-sleigh {
