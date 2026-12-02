@@ -4462,6 +4462,60 @@ QUERIES["log_setor_demanda_lexpre_reajuizamento_NG"] = {
 assert "WHERE d.reajuizamento" in QUERIES["log_setor_demanda_lexpre_reajuizamento_NG"]["query"]
 
 
+# High Ticket (V2, 02/12/2026): processo com valor da causa inicial (processo.valor_causa) de R$ 50 mil ou mais,
+# em qualquer situação. NÃO usa a etiqueta "HIGH TICKET" (muitos processos HT não têm a etiqueta, e ela marca
+# processos abaixo de 50 mil). Uma linha por processo, de todos os escritórios (são poucos: ~3,7 mil); o módulo
+# fica com os da unidade. A data de ajuizamento é a distribuição, no fuso de Manaus.
+HIGH_TICKET_VALOR_MINIMO = 50000
+
+QUERIES["high_ticket"] = {
+    "database": "lexflow",
+    "query": f"""
+        select
+            p.id,
+            p.id_escritorio_assinante as "ID_ESCRITORIO",
+            p.numero_processo as "NUMERO_PROCESSO",
+            CASE
+                WHEN p.distribuicao IS NOT NULL
+                    AND EXTRACT(YEAR FROM p.distribuicao) BETWEEN 1900 AND 2100
+                THEN (p.distribuicao AT TIME ZONE 'America/Manaus')::date
+            END as "DATA_DISTRIBUICAO",
+            p.valor_causa as "VALOR_CAUSA",
+            p.id_situacao as "ID_SITUACAO",
+            sit.description as "SITUACAO",
+            p.uf as "UF",
+            c.nome as "COMARCA",
+            cp.nome as "COMPETENCIA",
+            m.description as "MATERIA",
+            f.description as "FASE",
+            sp.description as "SUBFASE",
+            -- Resultado da sentença e do acórdão: as mesmas colunas da query `julgados` (mérito novo e status antigo).
+            p.id_sentenca_merito_grau1 as "ID_SENTENCA_MERITO_1G",
+            spg.nome as "STATUS_1G",
+            p.id_acordao_merito_grau2 as "ID_ACORDAO_MERITO_2G",
+            ssg.nome as "STATUS_2G",
+            p.juiz_1g as "JUIZ_1G",
+            p.relator_2g as "RELATOR_2G"
+        from public.processo p
+        left join public.situacao sit on sit.id = p.id_situacao
+        left join public.status_primeiro_grau spg on spg.id = p.id_status_grau1
+        left join public.status_segundo_grau ssg on ssg.id = p.id_status_grau2
+        left join public.comarca c on c.id = p.id_comarca
+        left join public.competencias cp on cp.id = p.id_competencia
+        left join public.materia m on m.id = p.id_materia
+        left join public.fase f on f.id = p.id_fase
+        left join public.status_processual sp on sp.id = p.id_status_processual
+        where p.valor_causa >= {HIGH_TICKET_VALOR_MINIMO}
+        """,
+    "description": (
+        "Processos High Ticket do LexFlow (valor_causa inicial >= R$ 50 mil, qualquer situação), todos os "
+        "escritórios: número, data de distribuição (ajuizamento), valor da causa, situação e os campos dos filtros "
+        "(UF, comarca, competência, matéria, fase e subfase) o resultado da sentença e do acórdão, o juiz (1G) e o relator (2G)."
+    ),
+    "params": [],
+}
+
+
 # Agravos fora de toda query do LexFlow que lê processo (regra da v1 de 06/11/2026, que lá rodava no fim do
 # queries.py). Fica no fim do arquivo, depois de todas as queries; agendamentos_* ficam de fora. Ver lexflow_agravo.
 from app.lexflow_agravo import aplicar_em as _excluir_agravos

@@ -119,6 +119,10 @@ export const DASHBOARD_PAGES: Record<string, ComponentType> = {
         () => import('./controle-processos/index.ts'),
         (m) => m.controleProcessos,
     ),
+    'high-ticket': lazyDashboard(
+        () => import('./high-ticket/index.ts'),
+        (m) => m.highTicket,
+    ),
     replicas: lazyDashboard(
         () => import('./replicas/index.ts'),
         (m) => m.replicas,

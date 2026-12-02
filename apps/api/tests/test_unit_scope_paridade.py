@@ -23,6 +23,13 @@ from app.source_queries import QUERIES
 from app.unit_scope import ESCRITORIO_POR_UNIDADE, UNIT_COLUMN, scope_source, split_scoped
 
 MODULOS = sorted(k for k, m in DASHBOARDS.items() if m.unit_scoped)
+# Módulos em que linhas de outras unidades nunca mudam a conta, por construção (a sensibilidade não se aplica;
+# a paridade com e sem recorte continua conferida):
+IMUNES = {
+    # Só lê as linhas dos processos HT da própria unidade, pelo id (high_ticket.SoProcessos): as cópias das
+    # outras unidades têm outros ids e ficam de fora, com ou sem o escritório trocado.
+    "high-ticket",
+}
 UNIDADES = tuple(ESCRITORIO_POR_UNIDADE)
 POR_UNIDADE = 30  # processos de cada escritório em cada query
 
@@ -231,7 +238,9 @@ def test_recorte_por_unidade_nao_muda_dados_nem_exportacoes(key):
 
     # Os dados sintéticos precisam chegar às contas: com o triplo de linhas da unidade, o resultado muda.
     # Se não mudasse, as linhas das outras unidades também não mudariam nada e o teste não provaria nada.
-    assert asyncio.run(rodar()) == len(UNIDADES) * len(PERIODOS)
+    sensiveis = asyncio.run(rodar())
+    if key not in IMUNES:
+        assert sensiveis == len(UNIDADES) * len(PERIODOS)
 
 
 def test_linhas_sinteticas_tem_as_colunas_das_queries():

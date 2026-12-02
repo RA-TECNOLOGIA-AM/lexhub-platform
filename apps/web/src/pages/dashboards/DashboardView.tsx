@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { useParams, useSearchParams } from 'react-router'
 import { DashboardHeader } from '../../components/dashboard/DashboardHeader.tsx'
 import { DashboardToolbar } from '../../components/dashboard/DashboardToolbar.tsx'
 import { ExportButton } from '../../components/dashboard/ExportButton.tsx'
@@ -11,7 +11,7 @@ import { Notice } from '../../components/ui/Notice.tsx'
 import { commissionHtml, printHtml } from '../../lib/commissionReport.ts'
 import { dataClient } from '../../services/client.ts'
 import { DataError } from '../../services/errors.ts'
-import type { Meta } from '../../types/index.ts'
+import type { DashboardFilters, Meta } from '../../types/index.ts'
 import { toggleFilter } from '../../lib/filters.ts'
 import { useAsync } from '../../hooks/useAsync.ts'
 import { useAutoRefresh } from '../../hooks/useAutoRefresh.ts'
@@ -19,7 +19,7 @@ import { useDashboardExport } from '../../hooks/useDashboardExport.ts'
 import { useDashboardQuery } from '../../hooks/useDashboardQuery.ts'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue.ts'
 import { useLogDashboardView } from '../../hooks/useLogDashboardView.ts'
-import { FETCH_DELAY_MS, queryFromParams } from '../../lib/dashboardQuery.ts'
+import { FETCH_DELAY_MS, hasFilters, paramsFromQuery, queryFromParams } from '../../lib/dashboardQuery.ts'
 import type { DashboardModule } from './types.ts'
 
 // Mesmo prazo do cache das fontes na API (source_cache.py).
@@ -30,6 +30,28 @@ const AUTO_REFRESH_MS = 5 * 60_000
 // cabeçalho (com Gerar comissão e Exportar) e,
 // por fim, o conteúdo próprio do dashboard.
 export function DashboardView<T extends { meta: Meta }>({ module }: { module: DashboardModule<T> }) {
+    const applying = useDefaultFilters(module.defaultFilters)
+    // Espera a URL ganhar os filtros padrão: a primeira busca já sai com eles (e não uma sem filtro, descartada).
+    if (applying) return <LoadingState variant="dashboard" />
+    return <DashboardPage module={module} />
+}
+
+// Abriu sem filtro nenhum na URL e o dashboard tem filtros padrão: põe os padrão na URL (sem nova entrada no
+// histórico). Só na abertura: limpar os filtros depois não os traz de volta. true = ainda aplicando.
+function useDefaultFilters(defaults: DashboardFilters | undefined): boolean {
+    const [params, setParams] = useSearchParams()
+    const [applying, setApplying] = useState(() => defaults !== undefined && !hasFilters(params))
+    useEffect(() => {
+        if (!applying || !defaults) return
+        setParams(paramsFromQuery({ ...queryFromParams(params), filters: defaults }), { replace: true })
+        setApplying(false)
+        // Só na montagem.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+    return applying
+}
+
+function DashboardPage<T extends { meta: Meta }>({ module }: { module: DashboardModule<T> }) {
     const { org = '', unit = '' } = useParams()
     // Abriu o dashboard: vai para a Auditoria (Dashboards abertos).
     useLogDashboardView(org, unit, module.key)
