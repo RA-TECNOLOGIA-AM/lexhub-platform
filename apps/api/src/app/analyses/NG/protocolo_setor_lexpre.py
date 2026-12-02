@@ -813,6 +813,13 @@ def descrever_regra(regra: Optional[Dict[str, Any]] = None) -> str:
     return f"{comissao_regra.brl(valor)} por demanda protocolada."
 
 
+def _valor_por_protocolado(regra: Optional[Dict[str, Any]]) -> Decimal:
+    """Valor por protocolado da regra (chave ``valor``); zero sem regra ou com ``comissiona = false``."""
+    if not comissao_regra.comissiona(regra):
+        return Decimal("0")
+    return comissao_regra.decimal(comissao_regra.parametro(regra, "valor", 0), Decimal("0"))
+
+
 def get_comissionamento_por_funcionario(
     saidas_periodo: List[Dict[str, Any]],
     entradas_por_demanda: Dict[Any, List[Dict[str, Any]]],
@@ -829,12 +836,7 @@ def get_comissionamento_por_funcionario(
     valor_fixo, chave ``valor``). Sem regra, ou com ``comissiona = false``, as
     quantidades ficam e os valores zeram.
     """
-    valor_unitario = comissao_regra.decimal(
-        comissao_regra.parametro(regra, "valor", 0),
-        Decimal("0"),
-    )
-    if not comissao_regra.comissiona(regra):
-        valor_unitario = Decimal("0")
+    valor_unitario = _valor_por_protocolado(regra)
     linhas: List[Dict[str, Any]] = []
     for r in group_protocolados_por_funcionario(saidas_periodo, entradas_por_demanda):
         nome = r["name"]
@@ -847,6 +849,34 @@ def get_comissionamento_por_funcionario(
         })
     linhas.sort(key=lambda x: (-x["valor_comissao"], x["funcionario"]))
     return linhas
+
+
+def get_processos_comissionados(
+    saidas_periodo: List[Dict[str, Any]],
+    entradas_por_demanda: Dict[Any, List[Dict[str, Any]]],
+    regra: Optional[Dict[str, Any]] = None,
+) -> List[Dict[str, Any]]:
+    """
+    Os processos que entram na comissão do período, um por linha — a tabela embaixo do
+    relatório "Gerar comissão" (pedido do usuário, 02/12/2026, igual ao Peticionamento).
+    Mesmas saídas contadas em `get_comissionamento_por_funcionario`, com o mesmo valor por
+    protocolado, então a soma de ``valor`` dá a comissão.
+    """
+    valor = float(_valor_por_protocolado(regra))
+    processos: List[Dict[str, Any]] = []
+    for row in saidas_periodo:
+        data_saida = _to_date(row.get("DATA"))
+        processos.append({
+            "funcionario": _funcionario_responsavel(row, entradas_por_demanda),
+            "id_demanda": row.get("ID_DEMANDA"),
+            "numero_processo": row.get("NUMERO_PROCESSO"),
+            "cliente": row.get("CLIENTE_NOME"),
+            "materia": _normalizar_materia(row.get("MATERIA")),
+            "data_protocolo": data_saida.isoformat() if data_saida else None,
+            "valor": valor,
+        })
+    processos.sort(key=lambda p: (p["funcionario"], p["data_protocolo"] or "", p["id_demanda"] or 0))
+    return processos
 
 
 # -----------------------------------------------------------------------------

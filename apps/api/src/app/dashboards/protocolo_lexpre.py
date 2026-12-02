@@ -92,6 +92,9 @@ from app.analyses.NG.protocolo_setor_lexpre import (
     get_mediana_tempo_protocolado as get_mediana_tempo_protocolado_lexpre,
 )
 from app.analyses.NG.protocolo_setor_lexpre import (
+    get_processos_comissionados as get_processos_comissionados_protocolo_lexpre,
+)
+from app.analyses.NG.protocolo_setor_lexpre import (
     get_protocolados_por_dia_por_funcionario as get_protocolados_por_dia_por_funcionario_lexpre,
 )
 from app.analyses.NG.protocolo_setor_lexpre import (
@@ -353,6 +356,12 @@ async def build(ctx: DashboardContext) -> dict:
         "fonte_indicadores": fonte_indicadores,
         # V2 (30/11/2026): a regra de comissão aplicada (linha "Regra aplicada" na tela e no PDF).
         "regra_comissao": info_regra(regra_comissao, descrever_regra(regra_comissao)),
+        # V2 (02/12/2026): os processos pagos no período, um por linha (tabela embaixo do PDF da comissão).
+        "comissionamento_processos": _restringir_por_funcionarios_selecionados(
+            get_processos_comissionados_protocolo_lexpre(saidas_periodo, entradas_por_demanda, regra_comissao),
+            funcionario,
+            key="funcionario",
+        ),
     }
 
 
@@ -418,7 +427,7 @@ MODULE = DashboardModule(
     extra_queries=EXTRA_QUERIES,
     # Mesmos parâmetros da v1 (GET /protocolo-lexpre).
     filters={"materia": str, "funcionario": str, "area_atuacao_id": int, "uf": str},
-    commission_fields=("comissionamento_por_funcionario",),
+    commission_fields=("comissionamento_por_funcionario", "comissionamento_processos"),
     v2_only_fields=("protocolados_no_prazo", "metas", "pendencias_mais_antigas"),
     export=ExportSpec(
         fields=CAMPOS_EXPORT,

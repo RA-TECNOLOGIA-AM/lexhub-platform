@@ -817,6 +817,44 @@ def get_pendencias_comissionamento_por_funcionario(
     return linhas
 
 
+def get_processos_comissionados(
+    visitas_periodo: List[Dict[str, Any]],
+    comissionamento: List[Dict[str, Any]],
+    idx: Optional[Dict[Any, Dict[str, Dict[str, Any]]]] = None,
+) -> List[Dict[str, Any]]:
+    """
+    As pendências pagas no período, uma por linha — a tabela embaixo do relatório "Gerar
+    comissão" (pedido do usuário, 02/12/2026, igual ao Peticionamento). Só as resolvidas
+    (as canceladas entram na taxa, mas não são pagas), com o valor da faixa de cada pessoa
+    (``comissionamento`` é o resultado de `get_pendencias_comissionamento_por_funcionario`),
+    então a soma de ``valor`` dá a comissão.
+    """
+    precos = {linha["funcionario"]: linha["valor"] for linha in comissionamento}
+    processos: List[Dict[str, Any]] = []
+    for v in visitas_periodo:
+        if not _is_resolvida(v):
+            continue
+        entrada = v.get("entrada")
+        saida = v.get("saida")
+        referencia = saida or entrada or {}
+        nome = _funcionario_visita(v)
+        data_entrada = _to_date(entrada.get("DATA")) if entrada else None
+        data_saida = _to_date(saida.get("DATA")) if saida else None
+        processos.append({
+            "funcionario": nome,
+            "id_demanda": referencia.get("ID_DEMANDA"),
+            "numero_processo": referencia.get("NUMERO_PROCESSO"),
+            "cliente": referencia.get("CLIENTE_NOME"),
+            "materia": _normalizar_materia(referencia.get("MATERIA")),
+            "origem": _setor_origem_nome(entrada, idx) if entrada and idx is not None else None,
+            "data_entrada": data_entrada.isoformat() if data_entrada else None,
+            "data_saida": data_saida.isoformat() if data_saida else None,
+            "valor": precos.get(nome, 0.0),
+        })
+    processos.sort(key=lambda p: (p["funcionario"], p["data_saida"] or "", p["id_demanda"] or 0))
+    return processos
+
+
 # -----------------------------------------------------------------------------
 # 10 - Exportação (relatório) — uma linha por visita
 # -----------------------------------------------------------------------------

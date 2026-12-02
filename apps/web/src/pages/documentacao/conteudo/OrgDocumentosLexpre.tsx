@@ -429,6 +429,14 @@ export function OrgDocumentosLexpreDoc() {
                             (funcionário, quantidade de protocolados, valor de causa protocolado e comissão) — mesmo
                             botão e mesmo formato de PDF do dashboard Org Documentos legado.
                         </p>
+                        <p>
+                            Desde 02/12/2026, embaixo da tabela vem <strong>Processos comissionados no período</strong>:
+                            cada demanda protocolada no período que conta na comissão, com funcionário, demanda, nº do
+                            processo, cliente, matéria, data de protocolo e <strong>valor de causa</strong>. Aqui a
+                            comissão é calculada por pessoa (taxa × protocoladas × valor de causa ÷ divisor), não por
+                            processo, então a lista mostra o valor de causa usado: a soma de cada pessoa é o "Valor
+                            protocolado" da tabela.
+                        </p>
                     </DocFeature>
                     <DocFeature title="Demais cargos" tone="neutral" icon="user" badge="Só a própria linha">
                         <p>

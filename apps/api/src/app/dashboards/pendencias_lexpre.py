@@ -83,6 +83,9 @@ from app.analyses.NG.pendencia_setor_lexpre import (
     get_pendencias_triagem as get_pendencias_triagem_lexpre,
 )
 from app.analyses.NG.pendencia_setor_lexpre import (
+    get_processos_comissionados as get_processos_comissionados_pendencia_lexpre,
+)
+from app.analyses.NG.pendencia_setor_lexpre import (
     get_resolvidas_por_dia_por_funcionario as get_resolvidas_por_dia_por_funcionario_pendencia_lexpre,
 )
 from app.analyses.NG.pendencia_setor_lexpre import (
@@ -172,6 +175,7 @@ async def build(ctx: DashboardContext) -> dict:
     regra_comissao = regra_do_escritorio(
         await ctx.source.fetch("comissao_regra_lexpre"), TIPO_PENDENCIAS, escritorio_id, fim
     )
+    comissionamento = get_pendencias_comissionamento_por_funcionario_lexpre(visitas_periodo, regra_comissao)
     response = PendenciaLexpreNGResponse(
         stats=PendenciaLexpreNGStats(
             pendencias_total=get_pendencias_total_lexpre(visitas_periodo),
@@ -230,10 +234,7 @@ async def build(ctx: DashboardContext) -> dict:
         comissionamento_pendencias_por_funcionario=[
             PendenciaLexpreComissaoRow(**x)
             for x in _restringir_por_funcionarios_selecionados(
-                get_pendencias_comissionamento_por_funcionario_lexpre(
-                    visitas_periodo,
-                    regra_comissao,
-                ),
+                comissionamento,
                 funcionario,
                 key="funcionario",
             )
@@ -261,6 +262,12 @@ async def build(ctx: DashboardContext) -> dict:
         "fonte_indicadores": fonte_indicadores,
         # V2 (30/11/2026): a regra de comissão aplicada (linha "Regra aplicada" na tela e no PDF).
         "regra_comissao": info_regra(regra_comissao, descrever_regra(regra_comissao)),
+        # V2 (02/12/2026): as pendências pagas no período, uma por linha (tabela embaixo do PDF da comissão).
+        "comissionamento_processos": _restringir_por_funcionarios_selecionados(
+            get_processos_comissionados_pendencia_lexpre(visitas_periodo, comissionamento, idx),
+            funcionario,
+            key="funcionario",
+        ),
     }
 
 
@@ -337,7 +344,7 @@ MODULE = DashboardModule(
     extra_queries=EXTRA_QUERIES,
     # Mesmos parâmetros da v1 (GET /pendencia-lexpre: sem matéria).
     filters={"funcionario": str, "area_atuacao_id": int, "uf": str},
-    commission_fields=("comissionamento_pendencias_por_funcionario",),
+    commission_fields=("comissionamento_pendencias_por_funcionario", "comissionamento_processos"),
     export=ExportSpec(
         fields=CAMPOS_EXPORT,
         labels=LABELS_EXPORT,

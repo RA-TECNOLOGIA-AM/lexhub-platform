@@ -1045,6 +1045,43 @@ def get_comissionamento_por_funcionario(
     return linhas
 
 
+def get_processos_comissionados(
+    saidas_protocoladas_periodo: List[Dict[str, Any]],
+    entradas_por_demanda: Dict[Any, List[Dict[str, Any]]],
+) -> List[Dict[str, Any]]:
+    """
+    Os processos que entram na comissão do período, um por linha — a tabela embaixo do
+    relatório "Gerar comissão" (pedido do usuário, 02/12/2026, igual ao Peticionamento).
+    Mesmo recorte de `get_protocolados_por_funcionario` (não cancelada, protocolada, com
+    DATA_PROTOCOLO no período). A comissão aqui não é um valor por processo (taxa × qtd ×
+    valor de causa ÷ divisor, por pessoa), então cada linha traz o valor de causa usado: a
+    soma por pessoa dá o "Valor protocolado" da tabela principal (ANP usa DANO_MORAL).
+    """
+    processos: List[Dict[str, Any]] = []
+    vistos: set = set()
+    for row in saidas_protocoladas_periodo:
+        if _is_cancelado(row) or not _is_protocolado(row):
+            continue
+        demanda_id = row.get("ID_DEMANDA")
+        materia = _normalizar_materia(row.get("MATERIA"))
+        valor_raw = row.get("DANO_MORAL") if materia.upper() == "ANP" else row.get("VALOR_CAUSA")
+        # Mesmo critério de `get_valor_causa_protocolado_por_funcionario`: o valor de causa conta uma vez por demanda.
+        valor_causa = 0.0 if demanda_id in vistos else max(_converter_valor(valor_raw), 0.0)
+        vistos.add(demanda_id)
+        data_protocolo = _to_date(row.get("DATA_PROTOCOLO"))
+        processos.append({
+            "funcionario": _funcionario_resolucao(row, entradas_por_demanda),
+            "id_demanda": demanda_id,
+            "numero_processo": row.get("NUMERO_PROCESSO"),
+            "cliente": row.get("CLIENTE_NOME"),
+            "materia": materia,
+            "data_protocolo": data_protocolo.isoformat() if data_protocolo else None,
+            "valor_causa": round(valor_causa, 2),
+        })
+    processos.sort(key=lambda p: (p["funcionario"], p["data_protocolo"] or "", p["id_demanda"] or 0))
+    return processos
+
+
 # -----------------------------------------------------------------------------
 # 8 - Exportação (relatório) — uma linha por demanda
 # -----------------------------------------------------------------------------

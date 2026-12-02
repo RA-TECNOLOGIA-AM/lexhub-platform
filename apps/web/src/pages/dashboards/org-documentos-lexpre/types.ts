@@ -1,4 +1,4 @@
-import type { RegraComissao } from '../../../lib/commissionReport.ts'
+import type { ProcessoComissionado, RegraComissao } from '../../../lib/commissionReport.ts'
 import type { Meta, Point, WithComparison } from '../../../types/index.ts'
 import type { RubricaReunida } from '../setor/rubricas.ts'
 
@@ -50,6 +50,8 @@ export type OrgDocumentosLexpreResponse = {
     fonte_indicadores?: 'lexpre' | 'legado'
     // V2: a regra de comissão aplicada (configuração do LexPre ou valores padrão), linha "Regra aplicada".
     regra_comissao?: RegraComissao
+    // V2: os processos que entram na comissão do período, com o valor de causa usado (tabela embaixo do PDF).
+    comissionamento_processos?: ProcessoComissionado[]
     opcoes_filtro: {
         materias: string[]
         funcionarios: string[]

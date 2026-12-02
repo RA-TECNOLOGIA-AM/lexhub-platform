@@ -1,4 +1,4 @@
-import { COL_COMISSAO, COL_FUNCIONARIO, regraAplicada } from '../../../lib/commissionReport.ts'
+import { COL_COMISSAO, COL_FUNCIONARIO, diaBr, regraAplicada } from '../../../lib/commissionReport.ts'
 import { fmt } from '../../../lib/format.ts'
 import { dataClient } from '../../../services/client.ts'
 import type { Meta } from '../../../types/index.ts'
@@ -23,9 +23,6 @@ function retrato(meta: Meta): string {
         'momento, então pode mudar de um dia para o outro — e, com ela, a faixa e o valor da comissão.'
     )
 }
-
-// '2026-11-23' -> '23/11/2026' (data das linhas de processos comissionados).
-const diaBr = (iso: string | null) => (iso ? iso.split('-').reverse().join('/') : '—')
 
 // O dashboard Peticionamento (LexPre): de onde vêm os dados e como mostrar.
 export const peticionamentoLexpre: DashboardModule<PeticionamentoLexpreResponse> = {

@@ -22,6 +22,23 @@ export type RegraComissao = {
     resumo: string // os valores usados, em texto (ex.: "R$ 1,00 por demanda protocolada.")
 }
 
+// Um processo que entra na comissão do período (campo `comissionamento_processos` dos dashboards LexPre do
+// pré-protocolo): a tabela "Processos comissionados no período" embaixo do PDF. Os campos opcionais dependem do
+// setor (Org Doc traz o valor de causa usado; Pendências, as datas da visita e a origem).
+export type ProcessoComissionado = {
+    funcionario: string
+    id_demanda: number | null
+    numero_processo: string | null
+    cliente: string | null
+    materia: string
+    data_protocolo?: string | null // AAAA-MM-DD
+    data_entrada?: string | null
+    data_saida?: string | null
+    origem?: string | null
+    valor?: number // R$ pago por este processo (a soma dá a comissão)
+    valor_causa?: number // Org Doc: valor de causa usado (a soma dá o "Valor protocolado")
+}
+
 export type CommissionTable = {
     columns: CommissionColumn[]
     rows: Record<string, CommissionCell>[]
@@ -100,6 +117,13 @@ ${d.warning ? `<p class="aviso">${esc(d.warning)}</p>` : ''}
 </section>`
 }
 
+// Folha deitada quando a tabela principal é larga (mais de 4 colunas) ou quando a lista embaixo dela, com linhas,
+// passa de 6 colunas (ex.: os processos comissionados, embaixo de uma tabela principal estreita).
+function deitada(r: CommissionReport): boolean {
+    const d = r.details
+    return r.columns.length > 4 || (!!d && d.rows.length > 0 && d.columns.length > 6)
+}
+
 export function commissionHtml(r: CommissionReport): string {
     const textKey = r.columns.find((c) => !c.format)?.key
     const rows = [...r.rows].sort(
@@ -114,7 +138,7 @@ export function commissionHtml(r: CommissionReport): string {
     return `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8" /><title>${esc(r.title)} · ${esc(r.unit)}</title>
 <style>
-  @page { size: A4 ${r.columns.length > 4 ? 'landscape' : 'portrait'}; margin: 14mm; }
+  @page { size: A4 ${deitada(r) ? 'landscape' : 'portrait'}; margin: 14mm; }
   body { font-family: Inter, system-ui, sans-serif; color: #15181d; font-size: 12px; }
   h1 { font-size: 18px; margin: 0 0 4px; }
   .meta { color: #5b6370; margin-bottom: 16px; }
@@ -163,6 +187,9 @@ export function printHtml(html: string) {
     // print() segura até a janela fechar na maioria dos navegadores; o iframe sai logo depois.
     setTimeout(() => frame.remove(), 1000)
 }
+
+// '2026-11-23' -> '23/11/2026'; sem data, '—' (datas das linhas de processos comissionados).
+export const diaBr = (iso: string | null | undefined) => (iso ? dia(iso) : '—')
 
 // Colunas usadas por mais de um dashboard.
 export const COL_FUNCIONARIO: CommissionColumn = { key: 'funcionario', label: 'Funcionário' }
