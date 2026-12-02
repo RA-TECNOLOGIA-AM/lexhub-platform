@@ -27,8 +27,8 @@ function render(today: Date) {
 }
 
 describe('ChristmasParade', () => {
-    it('começa desligada (só liga com hohoho), mesmo no Natal', () => {
-        expect(render(new Date(2026, 11, 10))).toBe('')
+    it('fora do Natal: nada (no Natal o desfile é padrão; o hohoho só liga a música)', () => {
+        expect(render(new Date(2026, 10, 10))).toBe('')
     })
 
     it('o desfile: trenó grande com a rena na frente e 3 presentes; decorativo e sem cliques', () => {

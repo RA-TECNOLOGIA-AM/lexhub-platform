@@ -1681,9 +1681,10 @@ body:has(.export-dialog[open]) .app > .main {
 :root[data-xmas] .topbar-start::after {
     content: '';
     flex-shrink: 0;
-    width: 22px;
-    height: 34px;
+    width: 24px;
+    height: 40px;
     margin-left: 10px;
+    filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.25));
     background: var(--xmas-snowman) center / contain no-repeat;
 }
 /* Neve na página toda. */
