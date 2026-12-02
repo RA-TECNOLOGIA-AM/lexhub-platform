@@ -344,6 +344,12 @@ export function ProtocoloLexpreDoc() {
                             funcionário, quantidade de protocolados e comissão do período — mesmo formato do Protocolo
                             legado.
                         </p>
+                        <p>
+                            Desde 02/12/2026, embaixo da tabela vem <strong>Processos comissionados no período</strong>:
+                            cada demanda protocolada que conta na comissão, com funcionário, demanda, nº do processo,
+                            cliente, matéria, data de protocolo e valor. A soma do valor de cada pessoa é a comissão
+                            dela.
+                        </p>
                     </DocFeature>
                     <DocFeature title="Demais cargos" tone="neutral" icon="user" badge="Só a própria linha">
                         <p>

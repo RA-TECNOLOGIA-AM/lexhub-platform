@@ -394,6 +394,13 @@ export function PendenciasLexpreDoc() {
                             funcionário, taxa de resolvido, taxa de cancelamento, resolvidas, R$ por resolvida e
                             comissão do período — mesmo formato do dashboard Pendências legado.
                         </p>
+                        <p>
+                            Desde 02/12/2026, embaixo da tabela vem <strong>Pendências comissionadas no período</strong>
+                            : cada pendência resolvida que é paga, com funcionário, demanda, nº do processo, cliente,
+                            setor de origem, entrada, resolução e o valor da faixa da pessoa. A soma do valor de cada
+                            pessoa é a comissão dela. As canceladas entram na taxa, mas não são pagas, então não
+                            aparecem na lista.
+                        </p>
                     </DocFeature>
                     <DocFeature title="Demais cargos" tone="neutral" icon="user" badge="Só a própria linha">
                         <p>

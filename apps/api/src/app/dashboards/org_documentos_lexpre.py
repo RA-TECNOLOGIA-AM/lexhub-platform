@@ -100,6 +100,9 @@ from app.analyses.NG.org_doc_lexpre import (
     get_organizados_manualmente as get_organizados_manualmente_org_doc_lexpre,
 )
 from app.analyses.NG.org_doc_lexpre import (
+    get_processos_comissionados as get_processos_comissionados_org_doc_lexpre,
+)
+from app.analyses.NG.org_doc_lexpre import (
     get_protocolados_por_funcionario as get_protocolados_por_funcionario_org_doc_lexpre,
 )
 from app.analyses.NG.org_doc_lexpre import (
@@ -420,6 +423,13 @@ async def build(ctx: DashboardContext) -> dict:
         "opcoes_filtro": opcoes,
         # V2 (30/11/2026): a regra de comissão aplicada (linha "Regra aplicada" na tela e no PDF).
         "regra_comissao": info_regra(regra_comissao, descrever_regra(regra_comissao)),
+        # V2 (02/12/2026): os processos que entram na comissão, um por linha, com o valor de causa usado
+        # (tabela embaixo do PDF da comissão).
+        "comissionamento_processos": _restringir_por_funcionarios_selecionados(
+            get_processos_comissionados_org_doc_lexpre(saidas_protocoladas_periodo, entradas_por_demanda),
+            funcionario,
+            key="funcionario",
+        ),
         "rubricas_reunidas": reunidas,
         "fonte_indicadores": fonte_indicadores,
     }
@@ -498,7 +508,7 @@ MODULE = DashboardModule(
     extra_queries=EXTRA_QUERIES,
     # Mesmos parâmetros da v1 (GET /org-documentos-lexpre).
     filters={"materia": str, "funcionario": str, "area_atuacao_id": int, "uf": str},
-    commission_fields=("comissionamento_por_funcionario",),
+    commission_fields=("comissionamento_por_funcionario", "comissionamento_processos"),
     export=ExportSpec(
         fields=CAMPOS_EXPORT,
         labels=LABELS_EXPORT,
