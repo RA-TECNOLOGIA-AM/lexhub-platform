@@ -262,6 +262,14 @@ export const DOC_ENTRIES: DocEntry[] = [
         dashboards: ['sobrevivencia-processual'],
         offices: ['NG', 'LA'],
     },
+    {
+        slug: 'high-ticket',
+        title: 'High Ticket',
+        description:
+            'Processos com valor da causa de R$ 50 mil ou mais: cards e faixas de valor, avanço nas fases e retrato atual, matérias, desfechos na sentença e no acórdão e os rankings de juízes e relatores.',
+        dashboards: ['high-ticket'],
+        offices: ['NG', 'LA', 'LARJ'],
+    },
 ]
 
 // As documentações que a pessoa vê: só as dos dashboards que ela pode abrir (mesma regra da v1).

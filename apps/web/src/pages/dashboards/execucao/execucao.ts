@@ -88,6 +88,7 @@ const NO_AVISO: Record<string, string> = {
     Vara: 'a vara',
     UF: 'a UF',
     Subfase: 'a subfase',
+    Fase: 'a fase', // High Ticket
     'Valor de alçada final': 'o valor de alçada final',
     'Data do acordo fechado': 'a data do acordo fechado',
 }

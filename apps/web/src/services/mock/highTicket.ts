@@ -120,6 +120,12 @@ export function highTicketFor(unit: string): HighTicketResponse {
             subfase_ht: ['AG. ANÁLISE RECURSO', 'AG. SENTENÇA'],
             faixa_ht: ['ate_100k', '100k_150k', 'acima_150k'],
         },
+        campos_faltando: [
+            { numero_processo: '0600123452024804001', campo: 'Subfase' },
+            { numero_processo: '0600123452024804001', campo: 'Comarca' },
+            { numero_processo: '0600987652023804001', campo: 'Subfase' },
+            { numero_processo: '0601111112025804001', campo: 'Competência' },
+        ],
     }
 }
 

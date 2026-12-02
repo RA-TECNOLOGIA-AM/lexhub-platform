@@ -13,7 +13,8 @@ Seção 01 (Visão geral), o histórico todo (não depende do período do calend
 Seção 02 (Avanço nas fases) — a lógica da seção 03 do Estratégico (Jurídico com período: /estrategico_geral da
 v1, em app.dashboards.estrategico.juridico) sem mudança, só com os processos HT da unidade que passam nos filtros:
 as quatro queries dela chegam ao cálculo só com as linhas desses processos (pelo id). Depende do período (entradas
-em cada fase no período). Como no Estratégico, sem situação escolhida o cálculo fica com ativos + suspensos.
+em cada fase no período). Sem situação escolhida, entram todas (ativo, suspenso e arquivado: a query do Controle
+traz as três); a página abre com Ativo.
 
 Seção 03 (Retrato atual) — o mesmo cálculo sem o período (a seção 04 do Estratégico, Jurídico fixo): todos os
 processos HT posicionados agora em cada fase.
@@ -28,6 +29,16 @@ na Execução.
 Filtros (02/12/2026): situação, UF, comarca, competência, matéria, fase, subfase, juiz, relator e faixa do valor da causa (as
 chaves de FAIXAS; clicar na faixa do card liga o filtro), pelos nomes (E entre campos, OU dentro de um). As opções saem de todos os processos HT da unidade, sem os filtros; "(Sem X)" = campo vazio.
 
+Exportação (02/12/2026): a lista dos processos HT com os filtros da página (os do card Processos HT; não depende
+do período), com os campos da query `high_ticket`: número, distribuição, valor da causa e a faixa, situação, UF,
+comarca, competência, matéria, fase, subfase e, na sentença e no acórdão, juiz / relator, o mérito e o resultado
+(procedente, improcedente ou extinto, a mesma classificação das Seções 02 e 03).
+
+Faixa "Atenção" (02/12/2026), a mesma dos Julgados e da Execução: os processos HT com os filtros da página
+(histórico todo, sem o período) com campo do cadastro em branco (CAMPOS_OBRIGATORIOS: distribuição, UF, comarca,
+competência, matéria, fase e subfase), um item {numero_processo, campo} por campo vazio; o modal lista e o
+relatório `campos-faltando` baixa em XLSX, uma aba por campo (execucao_campos: as mesmas colunas).
+
 Ligada na NG, na LA (Luis Albert AM) e na RJ (Luis Albert RJ — LARJ), em 02/12/2026.
 """
 
@@ -39,13 +50,14 @@ from datetime import date
 from typing import Any
 
 from app.analyses import v1_dashboard_estrategico_geral as v1_juridico
+from app.analyses import v1_julgados_export
 from app.analyses.common import conversao, textos
 from app.analyses.common import matriz_julgamento as mj
 from app.analyses.familias import julgados_acordao as fam_acordao
 from app.analyses.familias import julgados_sentenca as fam_sentenca
 from app.analyses.GERAL import estrategico_geral as eg
-from app.dashboards import estrategico, generico_v1
-from app.dashboards.base import DashboardContext, DashboardModule, NotReady
+from app.dashboards import estrategico, execucao_campos, generico_v1
+from app.dashboards.base import DashboardContext, DashboardModule, ExportSpec, NotReady
 from app.database import SourceUnavailable
 from app.unit_scope import ESCRITORIO_POR_UNIDADE, com_recorte
 
@@ -443,11 +455,16 @@ async def secao(
     }
 
 
-async def build(ctx: DashboardContext) -> dict:
+async def _linhas_da_unidade(ctx: DashboardContext) -> list[dict[str, Any]]:
+    """Os processos HT do escritório da unidade (sem os filtros)."""
     escritorio = ESCRITORIO_POR_UNIDADE.get(ctx.unit_ref)
     if escritorio is None:
         raise NotReady("High Ticket existe nas unidades do LexFlow (NG, LA e RJ)")
-    linhas = [r for r in await ctx.source.fetch(QUERY) if r.get("ID_ESCRITORIO") == escritorio]
+    return [r for r in await ctx.source.fetch(QUERY) if r.get("ID_ESCRITORIO") == escritorio]
+
+
+async def build(ctx: DashboardContext) -> dict:
+    linhas = await _linhas_da_unidade(ctx)
     filtradas = filtrar(linhas, ctx.filters)
     indice = Indice(ctx.source)
     periodo = await secao(ctx, filtradas, True, indice)
@@ -473,7 +490,136 @@ async def build(ctx: DashboardContext) -> dict:
         "avanco_fases_relatores": periodo["relatores"],
         "fases_atual_relatores": fixo["relatores"],
         "opcoes": opcoes(linhas),
+        # A faixa "Atenção": cada processo HT do filtro com campo do cadastro em branco.
+        "campos_faltando": [
+            {"numero_processo": i["numero_processo"], "campo": i["campo"]}
+            for i in campos_faltando(filtradas)
+        ],
     }
+
+
+# ---------- Exportação: os processos HT com os filtros da página ----------
+
+ROTULO_FAIXA = {
+    "ate_100k": "Até R$ 100 mil",
+    "100k_150k": "R$ 100 a 150 mil",
+    "acima_150k": "R$ 150 mil ou mais",
+}
+assert set(ROTULO_FAIXA) == {c for c, _ in FAIXAS}
+ROTULO_RESULTADO = {
+    "procedentes": "Procedente",
+    "improcedentes": "Improcedente",
+    "extintos": "Extinto",
+}
+
+# slug -> cabeçalho, na ordem das colunas (o front tem a mesma lista: pages/dashboards/high-ticket/exportFields.ts).
+COLUNAS_EXPORT: tuple[tuple[str, str], ...] = (
+    ("numero_processo", "Nº Processo"),
+    ("data_distribuicao", "Data de distribuição"),
+    ("valor_causa", "Valor da causa"),
+    ("faixa_valor", "Faixa de valor"),
+    ("situacao", "Situação"),
+    ("uf", "UF"),
+    ("comarca", "Comarca"),
+    ("competencia", "Competência"),
+    ("materia", "Matéria"),
+    ("fase", "Fase"),
+    ("subfase", "Subfase"),
+    ("juiz_1g", "Juiz (1G)"),
+    ("merito_sentenca", "Mérito da sentença"),
+    ("resultado_sentenca", "Resultado da sentença"),
+    ("relator_2g", "Relator (2G)"),
+    ("merito_acordao", "Mérito do acórdão"),
+    ("resultado_acordao", "Resultado do acórdão"),
+)
+
+
+def _texto_ou_vazio(v: Any) -> str:
+    return str(v).strip() if v is not None else ""
+
+
+def linha_export(r: dict[str, Any]) -> dict[str, Any]:
+    """Um processo HT nas colunas do relatório. Mérito e resultado: mérito novo e, sem ele, o status antigo."""
+    merito_1g = mj.resolver_id_merito_1g(
+        conversao.para_inteiro(r.get("ID_SENTENCA_MERITO_1G")), r.get("STATUS_1G")
+    )
+    merito_2g = mj.resolver_id_merito_2g(
+        conversao.para_inteiro(r.get("ID_ACORDAO_MERITO_2G")), r.get("STATUS_2G")
+    )
+    valor = r.get("VALOR_CAUSA")
+    return {
+        "numero_processo": _texto_ou_vazio(r.get("NUMERO_PROCESSO")),
+        "data_distribuicao": _data(r.get("DATA_DISTRIBUICAO")),
+        "valor_causa": v1_julgados_export._formatar_moeda_brl(
+            float(valor) if valor is not None else None
+        ),
+        "faixa_valor": ROTULO_FAIXA[faixa(_valor(valor))],
+        "situacao": _texto_ou_vazio(r.get("SITUACAO")),
+        "uf": _texto_ou_vazio(r.get("UF")),
+        "comarca": _texto_ou_vazio(r.get("COMARCA")),
+        "competencia": _texto_ou_vazio(r.get("COMPETENCIA")),
+        "materia": _texto_ou_vazio(r.get("MATERIA")),
+        "fase": _texto_ou_vazio(r.get("FASE")),
+        "subfase": _texto_ou_vazio(r.get("SUBFASE")),
+        "juiz_1g": _texto_ou_vazio(r.get("JUIZ_1G")),
+        "merito_sentenca": mj.rotulo_merito(merito_1g),
+        "resultado_sentenca": ROTULO_RESULTADO.get(resultado_1g(r) or "", ""),
+        "relator_2g": _texto_ou_vazio(r.get("RELATOR_2G")),
+        "merito_acordao": mj.rotulo_merito(merito_2g),
+        "resultado_acordao": ROTULO_RESULTADO.get(resultado_2g(r) or "", ""),
+    }
+
+
+async def export_rows(ctx: DashboardContext) -> list[dict[str, Any]]:
+    """Os processos HT da unidade que passam nos filtros da página (os do card Processos HT), do maior valor da
+    causa para o menor."""
+    linhas = filtrar(await _linhas_da_unidade(ctx), ctx.filters)
+    linhas.sort(
+        key=lambda r: (-_valor(r.get("VALOR_CAUSA")), _texto_ou_vazio(r.get("NUMERO_PROCESSO")))
+    )
+    return [linha_export(r) for r in linhas]
+
+
+EXPORT = ExportSpec(
+    fields={slug: slug for slug, _ in COLUNAS_EXPORT},
+    labels=dict(COLUNAS_EXPORT),
+    sheet_name="High Ticket",
+    rows=export_rows,
+)
+
+
+# ---------- Faixa "Atenção": campos do cadastro em branco ----------
+
+# (informação faltando, coluna da query high_ticket), na ordem das abas do relatório. Só o que todo processo deveria
+# ter; juiz, relator e mérito dependem da fase (vazio neles pode ser o normal). Valor da causa nunca vem vazio (>= 50 mil).
+CAMPOS_OBRIGATORIOS: tuple[tuple[str, str], ...] = (
+    ("Data de distribuição", "DATA_DISTRIBUICAO"),
+    ("UF", "UF"),
+    ("Comarca", "COMARCA"),
+    ("Competência", "COMPETENCIA"),
+    ("Matéria", "MATERIA"),
+    ("Fase", "FASE"),
+    ("Subfase", "SUBFASE"),
+)
+
+
+def campos_faltando(linhas: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Um item por (processo HT, campo vazio), cada processo uma vez, com matéria, comarca, UF e subfase."""
+    unicas = list({r.get("id", i): r for i, r in enumerate(linhas)}.values())
+    unicas.sort(key=lambda r: _texto_ou_vazio(r.get("NUMERO_PROCESSO")))
+    return execucao_campos.itens(unicas, CAMPOS_OBRIGATORIOS)
+
+
+async def campos_faltando_rows(ctx: DashboardContext) -> list[dict[str, Any]]:
+    """O relatório da faixa: os processos HT da unidade com os filtros da página."""
+    return campos_faltando(filtrar(await _linhas_da_unidade(ctx), ctx.filters))
+
+
+RELATORIO_CAMPOS = replace(
+    execucao_campos.RELATORIO_SPEC,
+    rows=campos_faltando_rows,
+    sheet_order=tuple(nome for nome, _ in CAMPOS_OBRIGATORIOS),
+)
 
 
 MODULE = DashboardModule(
@@ -482,6 +628,8 @@ MODULE = DashboardModule(
     source_label="LexFlow",
     build=build,
     filters=dict.fromkeys(FILTROS, str),
+    export=EXPORT,
+    export_reports={execucao_campos.RELATORIO: RELATORIO_CAMPOS},
     queries=(QUERY, *QUERIES_FASES),
     # Controle, Execução e Acordos só com as linhas da unidade (o mesmo recorte do Controle de Processos, já
     # quente no cache): o cálculo da v1 já descarta os outros escritórios, e aqui ficam só os processos HT.

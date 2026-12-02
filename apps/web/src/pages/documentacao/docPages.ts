@@ -54,4 +54,5 @@ export const DOC_PAGES: Record<string, ComponentType> = {
         () => import('./conteudo/SobrevivenciaProcessual.tsx'),
         'SobrevivenciaProcessualDoc',
     ),
+    'high-ticket': lazyNamed(() => import('./conteudo/HighTicket.tsx'), 'HighTicketDoc'),
 }
