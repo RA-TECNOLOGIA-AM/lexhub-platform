@@ -57,6 +57,7 @@ import { publicacoesFor } from './mock/publicacoes.ts'
 import { intermediariasFor } from './mock/intermediarias.ts'
 import { emendasFor } from './mock/emendas.ts'
 import { replicasFor } from './mock/replicas.ts'
+import { highTicketFor } from './mock/highTicket.ts'
 import { controleFor } from './mock/controle.ts'
 import { sobrevivenciaFor } from './mock/sobrevivencia.ts'
 import { vinculacoesFor } from './mock/vinculacoes.ts'
@@ -274,6 +275,7 @@ const MOCK_COMPLETO: Record<string, (unit: string, query: DashboardQuery) => unk
     'emendas-manifestacoes': emendasFor,
     replicas: replicasFor,
     'controle-processos': controleFor,
+    'high-ticket': highTicketFor,
     'sobrevivencia-processual': sobrevivenciaFor,
     'previsao-individualizada': previsaoFor,
     'julgados-acordaos': julgadosAcordaosFor,

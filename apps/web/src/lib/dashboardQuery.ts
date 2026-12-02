@@ -98,6 +98,16 @@ export const FILTER_KEYS = [
     'uf_controle',
     'fase_controle',
     'situacao_processo',
+    'situacao_ht',
+    'uf_ht',
+    'comarca_ht',
+    'competencia_ht',
+    'materia_ht',
+    'fase_ht',
+    'subfase_ht',
+    'juiz_ht',
+    'relator_ht',
+    'faixa_ht',
     'classificacao_nps',
     'nota_nps',
     'faixa_etaria_marketing',
@@ -116,6 +126,10 @@ export const FILTER_KEYS = [
     'conjunto_marketing',
     'criativo_marketing',
 ] as const satisfies readonly (keyof DashboardFilters)[]
+
+// A URL traz algum filtro?
+export const hasFilters = (params: URLSearchParams): boolean =>
+    FILTER_KEYS.some((key) => params.getAll(key).some(Boolean))
 
 // URL -> período e filtros. Período só vale com as duas datas e na ordem certa; senão, o servidor usa o padrão.
 export function queryFromParams(params: URLSearchParams): DashboardParams {

@@ -13,6 +13,9 @@ export type DashboardModule<T extends { meta: Meta }> = {
     // Os filtros deste dashboard (opções vêm da resposta; `current` = os em uso, para manter na lista o que já foi
     // escolhido); sem = não tem filtros.
     filters?: (data: T, current: DashboardFilters) => FilterField[]
+    // Os filtros com que a página abre quando a URL não traz nenhum (ex.: High Ticket só com os ativos). Só na
+    // abertura: limpar os filtros depois mostra tudo. Sem = abre sem filtro.
+    defaultFilters?: DashboardFilters
     // Campos do relatório (cópia da lista do servidor); sem = não exporta ainda. Função dos dados quando os campos
     // mudam com a unidade, como na v1 (ex.: o Protocolo da LA, com action_id no lugar de id_action).
     exportFields?: ExportGroup[] | ((data: T) => ExportGroup[])

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { ChartEmpty } from '../../../components/charts/ChartCard.tsx'
 import { ComarcaMapa } from '../../../components/charts/ComarcaMapa.tsx'
 import { DashSection } from '../../../components/dashboard/DashSection.tsx'
@@ -37,10 +37,16 @@ const TOM: Record<Fase, string> = { inicial: 'info', recursal: 'warn', execucao:
 
 type Modo = 'periodo' | 'fixo'
 
-const TEXTO: Record<
-    Modo,
-    { eyebrow: string; titulo: string; sub: string; painel: string; painelSub: string; selo: string }
-> = {
+export type TextoSecao = {
+    eyebrow: string
+    titulo: string
+    sub: string
+    painel: string
+    painelSub: string
+    selo: string
+}
+
+const TEXTO: Record<Modo, TextoSecao> = {
     periodo: {
         eyebrow: 'Jurídico · Fluxo do período',
         titulo: 'Jurídico: avanço nas fases',
@@ -60,7 +66,8 @@ const TEXTO: Record<
 }
 
 // Seções 03 (com período) e 04 (fixo) do Estratégico: os 3 cards de fase, o painel de subfases da fase escolhida
-// (ou das três, em "Ver todas") e os processos por comarca, que filtram o Jurídico.
+// (ou das três, em "Ver todas") e os processos por comarca, que filtram o Jurídico. O High Ticket usa a mesma seção
+// (com o período) com os próprios textos e o próprio filtro de comarca.
 export function JuridicoSecao({
     index,
     modo,
@@ -69,6 +76,9 @@ export function JuridicoSecao({
     comarcasBase,
     filters,
     onComarca,
+    textos,
+    filtroComarca = 'comarca_estrategico',
+    extra,
 }: {
     index: number
     modo: Modo
@@ -77,13 +87,17 @@ export function JuridicoSecao({
     comarcasBase: string[] // as comarcas com processo (Jurídico fixo): separa zero no filtro de sem comarca na base
     filters: DashboardFilters
     onComarca?: (comarca: string) => void
+    textos?: Partial<TextoSecao> // troca os textos do modo (ex.: High Ticket)
+    filtroComarca?: 'comarca_estrategico' | 'comarca_ht' // o filtro que o clique no mapa liga
+    // Um bloco a mais entre o painel de subfases e o mapa, da fase escolhida nos cards (ex.: matérias e desfechos do HT).
+    extra?: (fase: Fase) => ReactNode
 }) {
-    const t = TEXTO[modo]
+    const t = { ...TEXTO[modo], ...textos }
     const r = resumoFases(j)
     const [fase, setFase] = useState<Fase>('inicial')
     const atual = r.fases.find((f) => f.fase === fase) ?? r.fases[0]
     const comarcas = j?.juridico_por_comarca ?? []
-    const selecionadas = filters.comarca_estrategico ?? []
+    const selecionadas = filters[filtroComarca] ?? []
     const pontos = pontosMapa(comarcas)
     const mapa = mapaEstrategico(unidadeMapa(unidade))
 
@@ -105,6 +119,7 @@ export function JuridicoSecao({
                 ))}
             </div>
             <PainelSubfases fases={r.fases} atual={atual} onFase={setFase} titulo={t.painel} subtitulo={t.painelSub} />
+            {extra && <div className="ex-mt">{extra(atual.fase)}</div>}
             <div className="ex-mt">
                 {comarcas.length === 0 ? (
                     <ChartEmpty>Nenhum processo{modo === 'periodo' ? ' no período' : ''} para o mapa.</ChartEmpty>

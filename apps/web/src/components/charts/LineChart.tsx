@@ -23,6 +23,7 @@ type LineChartProps = {
     partial?: { series: number; index: number } // ponto ainda em andamento (ex.: o mês atual): "parcial"
     emphasizeData?: boolean // rótulo do eixo em negrito onde há dado
     tooltip?: { heading: string; title: (i: number) => string } // caixa ao passar o cursor ("Mês" · "Abril")
+    tooltipSkipsEmpty?: boolean // a caixa do cursor só com as séries que têm valor no ponto (sem "Sem registro")
     onSelect?: (index: number) => void // clicar (ou Enter) num ponto com dado: o índice dele (ex.: abrir o mês)
     selectLabel?: string // o que o clique faz, para o leitor de tela ("Ver os dias de")
 }
@@ -43,6 +44,7 @@ export function LineChart({
     partial,
     emphasizeData = false,
     tooltip,
+    tooltipSkipsEmpty = false,
     onSelect,
     selectLabel,
 }: LineChartProps) {
@@ -222,6 +224,7 @@ export function LineChart({
                     </div>
                     {series.map((s) => {
                         const v = s.values[hover]
+                        if (tooltipSkipsEmpty && (v === null || v === undefined)) return null
                         return (
                             <div key={s.label} className="chart-tip-row">
                                 <span className="chart-key dot" style={{ background: s.color }} />

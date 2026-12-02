@@ -219,6 +219,17 @@ export type DashboardFilters = {
     // NPS dos escritórios: classificação (Promotor | Neutro | Detrator) e nota de indicação (0–10), como na v1
     classificacao_nps?: string[]
     nota_nps?: string[]
+    // High Ticket (LexFlow): situação, UF, comarca, competência, matéria, fase e subfase, pelos nomes
+    situacao_ht?: string[]
+    uf_ht?: string[]
+    comarca_ht?: string[]
+    competencia_ht?: string[]
+    materia_ht?: string[]
+    fase_ht?: string[]
+    subfase_ht?: string[]
+    juiz_ht?: string[]
+    relator_ht?: string[]
+    faixa_ht?: string[] // ate_100k | 100k_150k | acima_150k
     situacao_processo?: string[] // ATIVO | SUSPENSO/SOBRESTADO | ARQUIVADO (sem nenhum = recorte padrão da query)
 }
 

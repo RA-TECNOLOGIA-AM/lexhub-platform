@@ -13,6 +13,7 @@ from app.dashboards import (
     execucao,
     execucao_estrategico,
     financeiro_estrategico,
+    high_ticket,
     julgados_acordaos,
     julgados_sentencas,
     marketing,
@@ -75,5 +76,6 @@ DASHBOARDS: dict[str, DashboardModule] = {
         previsao_individualizada.MODULE,
         configuracoes_vinculacoes.MODULE,
         estrategico.MODULE,
+        high_ticket.MODULE,
     )
 }

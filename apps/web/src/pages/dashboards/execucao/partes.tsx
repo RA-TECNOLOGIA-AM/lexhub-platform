@@ -24,12 +24,14 @@ export function MesAMes({
     height = 320,
     onSelectMes,
     meta,
+    soComRegistro = false,
 }: {
     pontos: Point[]
     format?: (v: number) => string
     height?: number
     onSelectMes?: (ano: number, mes: number) => void // clicar num mês (mes 1–12; o ano mais recente com dado nele)
     meta?: { value: number; label: string } // linha tracejada horizontal (ex.: a meta de dias por fase)
+    soComRegistro?: boolean // a caixa do cursor só com os anos que têm valor no mês (muitos anos, ex.: High Ticket)
 }) {
     const anos = seriesByYear(pontos)
     if (anos.length === 0) return <ChartEmpty>Sem dados no histórico.</ChartEmpty>
@@ -45,6 +47,7 @@ export function MesAMes({
             reference={meta}
             partial={parcial !== null ? { series: ultimo, index: parcial } : undefined}
             tooltip={{ heading: 'Mês', title: mesNome }}
+            tooltipSkipsEmpty={soComRegistro}
             onSelect={
                 onSelectMes &&
                 ((i) => {

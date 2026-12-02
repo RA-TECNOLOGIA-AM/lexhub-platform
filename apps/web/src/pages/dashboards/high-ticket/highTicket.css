@@ -1,0 +1,284 @@
+/* High Ticket: a faixa do valor da causa no rodapé do card Processos HT (barra fina + legenda). */
+.ht-faixas {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.ht-faixas-barra {
+    height: 10px;
+}
+.ht-faixas-legenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-sm);
+}
+.ht-faixas-legenda li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* O total em todas as situações, abaixo da faixa e separado dela (a faixa é só dos processos do número grande). */
+.ht-total {
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+}
+
+/* Seções 02 e 03: a pizza de matérias (todas, com os rótulos em volta, como a Execução por matéria) e, ao lado, a
+   composição dos desfechos e os três cards; meio a meio, para os rótulos da pizza caberem. */
+.ht-materia-julg {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* A pizza acompanha a altura dos desfechos ao lado, centrada no card (sem sobra embaixo). */
+.ht-pizza {
+    display: flex;
+    flex-direction: column;
+}
+.ht-pizza .chart-body {
+    justify-content: center; /* .chart-body já é flex em coluna: centra na vertical */
+}
+.ht-pizza .chart-body > * {
+    width: 100%;
+}
+.ht-julg {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    min-width: 0;
+}
+.ht-julg-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Composição dos desfechos por instância */
+.ht-comp {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px 22px;
+}
+.ht-comp-topo {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+}
+.ht-comp-titulo {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--text);
+}
+.ht-comp-sub {
+    margin: 4px 0 0;
+    font-size: var(--fs-xs);
+}
+.ht-comp-legenda {
+    display: flex;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-xs);
+}
+.ht-comp-legenda li,
+.ht-comp-pcts span,
+.ht-desfecho-pct,
+.ht-desfecho-titulo {
+    color: var(--tone-text);
+}
+.ht-comp-legenda li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.ht-comp-graus {
+    display: grid;
+    grid-template-columns: repeat(var(--graus, 2), minmax(0, 1fr));
+    gap: 12px;
+}
+.ht-comp-grau {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: rgba(0, 0, 0, 0.22);
+}
+.ht-comp-grau-topo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--fs-sm);
+}
+.ht-comp-total {
+    margin-left: auto;
+    font-size: var(--fs-xs);
+}
+.ht-grau-selo {
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+}
+.ht-comp-barra {
+    height: 12px;
+    border-radius: var(--r-pill);
+}
+.ht-comp-pcts {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+}
+.ht-comp-vazio {
+    font-size: var(--fs-xs);
+}
+
+/* Um card por desfecho: borda no tom, sentença e acórdão em caixas, total e diferença no rodapé. */
+.ht-desfecho {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 22px 20px 16px;
+    border-color: color-mix(in srgb, var(--tone) 45%, var(--border));
+    border-top: 2px solid var(--tone);
+}
+.ht-desfecho-topo {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+.ht-desfecho-sub {
+    display: block;
+    margin-top: 6px;
+    font-size: var(--fs-xs);
+}
+.ht-desfecho-grau {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: rgba(0, 0, 0, 0.22);
+}
+/* O acórdão com a borda no tom, como na referência (o 2G em destaque). */
+.ht-grau-acordao {
+    border-color: color-mix(in srgb, var(--tone) 30%, var(--border));
+}
+.ht-desfecho-linha {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: var(--fs-xs);
+}
+.ht-desfecho-n {
+    font-size: 24px;
+}
+.ht-desfecho-de {
+    font-size: var(--fs-xs);
+}
+.ht-grau-txt {
+    color: var(--text-2);
+}
+.ht-grau-acordao .ht-grau-txt {
+    color: var(--c-info);
+}
+.ht-desfecho-rodape {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: var(--fs-xs);
+}
+.ht-desfecho-rodape strong {
+    color: var(--text);
+}
+.ht-desfecho-rodape .pill {
+    padding: 2px 8px;
+    font-size: 11px;
+}
+
+@media (max-width: 1400px) {
+    .ht-materia-julg {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@media (max-width: 760px) {
+    .ht-julg-cards,
+    .ht-comp-graus {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* As faixas clicáveis (barra e legenda): ligam o filtro de faixa; com filtro, as não escolhidas ficam apagadas. */
+.ht-faixa {
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    transition:
+        opacity 0.15s,
+        filter 0.15s;
+}
+.ht-faixa:hover:not(:disabled) {
+    filter: brightness(1.15);
+}
+.ht-faixa-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 4px;
+    margin: -2px -4px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    transition: opacity 0.15s;
+}
+.ht-faixa-item:hover:not(:disabled) {
+    background: var(--surface);
+}
+.ht-faixa:disabled,
+.ht-faixa-item:disabled {
+    cursor: default;
+}
+.ht-faixa.apagada,
+.ht-faixa-item.apagada {
+    opacity: 0.35;
+}
+.ht-faixa:focus-visible,
+.ht-faixa-item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Acima do mapa: competência + ranking de juízes / relatores, um ao lado do outro (três na Execução). */
+.ht-rankings.dois {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ht-rankings.tres {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 1100px) {
+    .ht-rankings.dois,
+    .ht-rankings.tres {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

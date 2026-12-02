@@ -249,6 +249,15 @@ export const catalog: DashboardCatalog = {
             syncedMin: 6,
         }),
         entry({
+            key: 'high-ticket',
+            title: 'High Ticket',
+            area: 'Jurídico',
+            desc: 'Processos com valor da causa de R$ 50 mil ou mais: total, valor da causa e ajuizamentos ao longo dos anos.',
+            units: ['NG'],
+            source: 'LexFlow',
+            syncedMin: 6,
+        }),
+        entry({
             key: 'julgados-acordaos',
             title: 'Julgados Acórdãos',
             area: 'Jurídico',
