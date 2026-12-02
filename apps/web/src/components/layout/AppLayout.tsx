@@ -228,7 +228,7 @@ export function AppLayout() {
                     {env.dataSource === 'mock' && <span className="badge warn">Dados fictícios</span>}
                     {/* A página atual pode ocupar este espaço (ex.: Período do dashboard). */}
                     <div className="topbar-slot" ref={setTopbarEnd} />
-                    {/* Natal: desfile (trenó, presentes, boneco, neve) + música secreta ("hohoho" toca, "chega" para), à esquerda da busca. */}
+                    {/* Natal: desfile secreto ("hohoho" liga trenó, presentes, boneco, neve e música; "chega" desliga), à esquerda da busca. */}
                     <ChristmasParade />
                     {/* Busca de dashboards só fora deles (hub, admin...): dentro de um dashboard sai da frente. */}
                     {!dashboardKey && <SearchBox org={org.slug} />}

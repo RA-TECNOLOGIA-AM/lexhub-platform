@@ -1659,7 +1659,7 @@ body:has(.export-dialog[open]) .app > .main {
     bottom: 4px;
     animation: xmas-hop 1.1s ease-in-out infinite;
 }
-/* Voo grande ao carregar a página: cruza a tela uma vez, da esquerda embaixo até a direita em cima. */
+/* Voo grande ao digitar "hohoho": cruza a tela uma vez, da esquerda embaixo até a direita em cima. */
 .xmas-flyover {
     position: fixed;
     inset: 0;
