@@ -28,7 +28,7 @@ na Execução.
 Filtros (02/12/2026): situação, UF, comarca, competência, matéria, fase, subfase, juiz, relator e faixa do valor da causa (as
 chaves de FAIXAS; clicar na faixa do card liga o filtro), pelos nomes (E entre campos, OU dentro de um). As opções saem de todos os processos HT da unidade, sem os filtros; "(Sem X)" = campo vazio.
 
-Construída primeiro para a NG; a query já traz os outros escritórios (LA e RJ) para quando forem ligados.
+Ligada na NG (02/12/2026) e na LA (Luis Albert AM, 02/12/2026); a query já traz o RJ para quando for ligado.
 """
 
 import logging

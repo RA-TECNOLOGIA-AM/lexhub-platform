@@ -36,8 +36,8 @@ const HT = 'valor da causa inicial de R$ 50 mil ou mais'
 // processos do número grande.
 const TOTAL_TODAS = 'Total HT em todas as situações'
 
-// Os gráficos mês a mês começam aqui: antes de 2023 a NG tem de 1 a 16 processos HT por ano (quase todo mês sem
-// registro), o que só enche a legenda. Esses anos continuam nos cards.
+// Os gráficos mês a mês começam aqui: antes de 2023 a NG tem de 1 a 16 processos HT por ano e a LA até ~100 (muito
+// mês sem registro), o que só enche a legenda. Esses anos continuam nos cards.
 const ANO_INICIAL_GRAFICOS = 2023
 
 // High Ticket: os processos com valor da causa inicial >= R$ 50 mil (não a etiqueta). Seção 01: total e valor da

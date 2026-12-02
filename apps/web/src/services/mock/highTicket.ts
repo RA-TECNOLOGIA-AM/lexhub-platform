@@ -21,7 +21,7 @@ const TICKET_MEDIO = 128_000
 
 export function highTicketFor(unit: string): HighTicketResponse {
     const meta = metaFor(unit, 'LexFlow')
-    if (unit !== 'NG') return { meta }
+    if (unit !== 'NG' && unit !== 'LA') return { meta }
     let semente = 20261202
     const aleatorio = () => {
         semente = (semente * 1103515245 + 12345) % 2147483648
@@ -51,7 +51,7 @@ export function highTicketFor(unit: string): HighTicketResponse {
     const valor = valorMes.reduce((s, p) => s + p.value, 0) + 95_000
     return {
         meta,
-        unidade: 'NG',
+        unidade: unit,
         visao_geral: {
             total,
             ativos: Math.round(total * 0.69),

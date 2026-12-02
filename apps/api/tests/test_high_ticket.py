@@ -324,11 +324,12 @@ def test_filtro_de_faixa_na_pagina_toda_e_a_barra_com_todas():
     assert r["opcoes"]["faixa_ht"] == ["ate_100k", "100k_150k", "acima_150k"]
 
 
-def _fases_reais():
+def _fases_reais(unidade="NG"):
     """Processos HT na Inicial (1: distribuído no período; 2: antes), na Recursal (3) e na Execução (4), com as
     linhas das queries do Estratégico que o cálculo real da v1 lê."""
     mj = m.mj
-    esc = m.estrategico.ROTAS["NG"].escritorio_juridico
+    esc = m.estrategico.ROTAS[unidade].escritorio_juridico
+    id_esc = m.ESCRITORIO_POR_UNIDADE[unidade]
     ht = [
         _com_campos(
             1,
@@ -381,7 +382,7 @@ def _fases_reais():
             }
         ],
     }
-    return Fonte(ht, outras)
+    return Fonte([{**r, "ID_ESCRITORIO": id_esc} for r in ht], outras)
 
 
 def test_por_fase_os_processos_que_o_card_conta():
@@ -436,3 +437,29 @@ def test_por_fase_os_processos_que_o_card_conta():
     assert fixo["por_materia"]["recursal"] == [{"name": "CONSUMIDOR", "value": 1}]
     # Com o período: na Inicial só o 1.
     assert r["avanco_fases_juizes"]["inicial"][0]["total"] == 1
+
+
+def test_la_com_o_escritorio_e_a_rota_dela(monkeypatch):
+    chamadas = []
+
+    async def juridico(ctx, escritorio, ufs, comarcas, situacoes, com_periodo):
+        chamadas.append(escritorio)
+        return {}
+
+    monkeypatch.setattr(m.estrategico, "juridico", juridico)
+    fonte = Fonte([_linha(1, escritorio=20), _linha(2, escritorio=21), _linha(3, escritorio=21)])
+    r = asyncio.run(m.build(_ctx(fonte, unit_ref="LA")))
+    assert r["unidade"] == "LA"
+    assert r["visao_geral"]["total"] == 2  # só os do escritório 21
+    assert set(chamadas) == {"Luis Albert AM"}
+
+
+def test_la_por_fase_os_processos_que_o_card_conta():
+    r = asyncio.run(m.build(_ctx(_fases_reais("LA"), unit_ref="LA")))
+    for secao in ("avanco_fases", "fases_atual"):
+        for f in m.FASES:
+            card = r[secao][f"fase_{f}_total_processos"] or 0
+            assert sum(p["value"] for p in r[f"{secao}_por_materia"][f]) == card, (secao, f)
+    assert r["fases_atual"]["fase_inicial_total_processos"] == 2
+    assert r["fases_atual"]["fase_execucao_total_processos"] == 1
+    assert r["fases_atual_relatores"]["recursal"][0]["name"] == "MARIA SOUZA"

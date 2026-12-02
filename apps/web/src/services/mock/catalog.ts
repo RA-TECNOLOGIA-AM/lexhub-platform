@@ -253,7 +253,7 @@ export const catalog: DashboardCatalog = {
             title: 'High Ticket',
             area: 'Jurídico',
             desc: 'Processos com valor da causa de R$ 50 mil ou mais: total, valor da causa e ajuizamentos ao longo dos anos.',
-            units: ['NG'],
+            units: ['NG', 'LA'],
             source: 'LexFlow',
             syncedMin: 6,
         }),
