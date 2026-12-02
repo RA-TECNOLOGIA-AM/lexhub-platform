@@ -463,3 +463,20 @@ def test_la_por_fase_os_processos_que_o_card_conta():
     assert r["fases_atual"]["fase_inicial_total_processos"] == 2
     assert r["fases_atual"]["fase_execucao_total_processos"] == 1
     assert r["fases_atual_relatores"]["recursal"][0]["name"] == "MARIA SOUZA"
+
+
+def test_rj_por_fase_os_processos_que_o_card_conta():
+    r = asyncio.run(m.build(_ctx(_fases_reais("RJ"), unit_ref="RJ")))
+    assert r["unidade"] == "RJ"
+    for secao in ("avanco_fases", "fases_atual"):
+        for f in m.FASES:
+            card = r[secao][f"fase_{f}_total_processos"] or 0
+            assert sum(p["value"] for p in r[f"{secao}_por_materia"][f]) == card, (secao, f)
+    assert r["fases_atual"]["fase_inicial_total_processos"] == 2
+    assert r["fases_atual_juizes"]["inicial"][0]["name"] == "JOÃO SILVA"
+
+
+def test_rj_so_o_escritorio_27():
+    fonte = Fonte([_linha(1, escritorio=21), _linha(2, escritorio=27)])
+    r = asyncio.run(m.build(_ctx(fonte, unit_ref="RJ")))
+    assert r["visao_geral"]["total"] == 1

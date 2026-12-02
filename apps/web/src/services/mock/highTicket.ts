@@ -21,7 +21,7 @@ const TICKET_MEDIO = 128_000
 
 export function highTicketFor(unit: string): HighTicketResponse {
     const meta = metaFor(unit, 'LexFlow')
-    if (unit !== 'NG' && unit !== 'LA') return { meta }
+    if (!['NG', 'LA', 'RJ'].includes(unit)) return { meta }
     let semente = 20261202
     const aleatorio = () => {
         semente = (semente * 1103515245 + 12345) % 2147483648
