@@ -3,7 +3,7 @@ import type { DashboardModule } from '../types.ts'
 import { HighTicketContent } from './HighTicketContent.tsx'
 import { filtrosHighTicket, type HighTicketResponse } from './highTicket.ts'
 
-// High Ticket (LexFlow, área Jurídico): processos com valor da causa inicial de R$ 50 mil ou mais. Primeiro na NG, com
+// High Ticket (LexFlow, área Jurídico): processos com valor da causa inicial de R$ 50 mil ou mais. Na NG, na LA e na RJ, com
 // os filtros de situação, UF, comarca, competência, matéria, fase e subfase.
 export const highTicket: DashboardModule<HighTicketResponse> = {
     key: 'high-ticket',
