@@ -118,27 +118,72 @@ export function ParadeArt() {
                         {/* Papai Noel: casaco, cinto, braço nas rédeas */}
                         <ellipse cx="29" cy="21" rx="8" ry="7.5" fill="url(#xmas-red)" />
                         <rect x="21.5" y="20" width="15" height="2.6" fill="#1c1a17" />
-                        <rect x="27.3" y="19.6" width="3.4" height="3.4" rx="0.5" fill="none" stroke="url(#xmas-gold)" strokeWidth="1" />
-                        <path d="M33 17q5 1 7 4" stroke="url(#xmas-red)" strokeWidth="3.4" strokeLinecap="round" fill="none" />
+                        <rect
+                            x="27.3"
+                            y="19.6"
+                            width="3.4"
+                            height="3.4"
+                            rx="0.5"
+                            fill="none"
+                            stroke="url(#xmas-gold)"
+                            strokeWidth="1"
+                        />
+                        <path
+                            d="M33 17q5 1 7 4"
+                            stroke="url(#xmas-red)"
+                            strokeWidth="3.4"
+                            strokeLinecap="round"
+                            fill="none"
+                        />
                         <circle cx="40.5" cy="21.5" r="1.8" fill="#1c1a17" />
                         {/* Rosto, barba e gorro */}
                         <circle cx="30" cy="10.5" r="4.6" fill="#f6cfb2" />
                         <circle cx="32.6" cy="11.4" r="1.1" fill="#f19c8f" opacity="0.8" />
                         <circle cx="31.4" cy="9.6" r="0.6" fill="#1c1a17" />
-                        <path d="M25.4 10q-1 7 4.6 8.6q5.6 -1.6 4.6 -8.6q-2 2.6 -4.6 2.4q-2.6.2 -4.6 -2.4z" fill="#ffffff" />
+                        <path
+                            d="M25.4 10q-1 7 4.6 8.6q5.6 -1.6 4.6 -8.6q-2 2.6 -4.6 2.4q-2.6.2 -4.6 -2.4z"
+                            fill="#ffffff"
+                        />
                         <path d="M28.5 12.6q1.5 -.9 3 0" stroke="#e7ecf2" strokeWidth="1" fill="none" />
-                        <path d="M25.4 7.6q1 -6.6 7.6 -5.2q3.6 1 3.4 6.4q-1.6 -3.6 -4.6 -3.6q-3.6 0 -6.4 2.4z" fill="url(#xmas-red)" />
-                        <path d="M36.4 8.8q2.4 1 2.2 3.4" stroke="#c62828" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+                        <path
+                            d="M25.4 7.6q1 -6.6 7.6 -5.2q3.6 1 3.4 6.4q-1.6 -3.6 -4.6 -3.6q-3.6 0 -6.4 2.4z"
+                            fill="url(#xmas-red)"
+                        />
+                        <path
+                            d="M36.4 8.8q2.4 1 2.2 3.4"
+                            stroke="#c62828"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            fill="none"
+                        />
                         <circle cx="38.6" cy="12.8" r="1.8" fill="#ffffff" />
                         <rect x="24.6" y="6.4" width="11.4" height="2.6" rx="1.3" fill="#ffffff" />
                         {/* Corpo do trenó, com friso dourado e voluta */}
                         <path d="M4 22h38q6 0 6 6v3q0 6 -6 6H14q-9 0 -11 -8z" fill="url(#xmas-red)" />
                         <path d="M5 24.5h37q4 0 4 4" stroke="url(#xmas-gold)" strokeWidth="1.2" fill="none" />
-                        <path d="M4 22q-4 -1 -3 -5q1 -3 4 -2q2 1 1 3" stroke="url(#xmas-gold)" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-                        <path d="M16 30q3 -3 6 0q3 3 6 0" stroke="#ffe08a" strokeWidth="0.9" fill="none" opacity="0.8" />
+                        <path
+                            d="M4 22q-4 -1 -3 -5q1 -3 4 -2q2 1 1 3"
+                            stroke="url(#xmas-gold)"
+                            strokeWidth="1.6"
+                            fill="none"
+                            strokeLinecap="round"
+                        />
+                        <path
+                            d="M16 30q3 -3 6 0q3 3 6 0"
+                            stroke="#ffe08a"
+                            strokeWidth="0.9"
+                            fill="none"
+                            opacity="0.8"
+                        />
                         {/* Esqui */}
                         <path d="M14 37v4M38 37v4" stroke="url(#xmas-gold)" strokeWidth="1.4" />
-                        <path d="M3 41h45q6 0 7 -5" stroke="url(#xmas-gold)" strokeWidth="2" strokeLinecap="round" fill="none" />
+                        <path
+                            d="M3 41h45q6 0 7 -5"
+                            stroke="url(#xmas-gold)"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            fill="none"
+                        />
                     </g>
                     {/* Rédeas com guizos */}
                     <path d="M41 21.5Q70 28 100 22" stroke="#6b4423" strokeWidth="1" fill="none" />
@@ -146,14 +191,42 @@ export function ParadeArt() {
                     <circle cx="74" cy="25.6" r="1.3" fill="url(#xmas-gold)" />
                     {/* Rena na frente, puxando (nariz vermelho aceso, galhada) */}
                     <g data-part="rena" data-x="76">
-                        <path d="M80 26q-4 -2 -5 1" stroke="#7a4a22" strokeWidth="2" strokeLinecap="round" fill="none" />
+                        <path
+                            d="M80 26q-4 -2 -5 1"
+                            stroke="#7a4a22"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            fill="none"
+                        />
                         <g className="xmas-legs-back">
-                            <path d="M84 30l-4 7l-3 1M89 31l-1 8" stroke="#7a4a22" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-                            <path d="M76 37.6l-1.6.6M87.6 39.4h-1.4" stroke="#2a1a0e" strokeWidth="2.2" strokeLinecap="round" />
+                            <path
+                                d="M84 30l-4 7l-3 1M89 31l-1 8"
+                                stroke="#7a4a22"
+                                strokeWidth="2.2"
+                                strokeLinecap="round"
+                                fill="none"
+                            />
+                            <path
+                                d="M76 37.6l-1.6.6M87.6 39.4h-1.4"
+                                stroke="#2a1a0e"
+                                strokeWidth="2.2"
+                                strokeLinecap="round"
+                            />
                         </g>
                         <g className="xmas-legs-front">
-                            <path d="M99 30l5 5l1 4M95 31l2 8" stroke="#7a4a22" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-                            <path d="M105 39.4v.6M97.2 39.4v.6" stroke="#2a1a0e" strokeWidth="2.4" strokeLinecap="round" />
+                            <path
+                                d="M99 30l5 5l1 4M95 31l2 8"
+                                stroke="#7a4a22"
+                                strokeWidth="2.2"
+                                strokeLinecap="round"
+                                fill="none"
+                            />
+                            <path
+                                d="M105 39.4v.6M97.2 39.4v.6"
+                                stroke="#2a1a0e"
+                                strokeWidth="2.4"
+                                strokeLinecap="round"
+                            />
                         </g>
                         <ellipse cx="91" cy="27" rx="13" ry="6.4" fill="url(#xmas-fur)" />
                         <ellipse cx="91" cy="30" rx="8" ry="2.6" fill="#d9b48a" opacity="0.7" />
