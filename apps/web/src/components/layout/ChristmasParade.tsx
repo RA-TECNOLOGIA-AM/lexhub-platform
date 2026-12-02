@@ -4,29 +4,28 @@ import { useAppearance } from '../../contexts/appearance-context.ts'
 import { createSecretCodes, isTypingTarget } from '../../lib/secretCode.ts'
 import { Icon } from '../ui/Icon.tsx'
 
-// Módulo: o desfile secreto do Natal. Digitar "hohoho" fora de campos liga; "chega" desliga.
-// Só com o tema do Natal valendo (resolved.season === 'natal'); dura até "chega" ou recarregar.
+// Módulo: o desfile de Natal. Vale sempre que o tema do Natal estiver valendo (resolved.season === 'natal'):
 // - Na topbar: Papai Noel no trenó (a rena na frente) cruzando e presentes pulando.
 // - Boneco de neve logo depois do nome da página: <html data-xmas> liga um ::after no .topbar-start (CSS).
 // - Neve caindo na página toda (portal no <body>).
-// - Música de fundo (public/audio/natal), em loop; começa com o "hohoho" (a tecla libera o som no navegador).
-//   O botão de som na topbar (à esquerda da busca) liga/desliga só a música; "chega" desliga tudo.
+// Comando secreto só para a música (public/audio/natal), em loop: digitar "hohoho" fora de campos toca
+// (a tecla libera o som no navegador) e mostra o botão de som na topbar; "chega" para e tira o botão.
 // Os desenhos são decorativos: aria-hidden e sem cliques (pointer-events: none).
 export function ChristmasParade() {
     const { resolved } = useAppearance()
     const isNatal = resolved.season === 'natal'
-    const [on, setOn] = useState(false)
+    const [unlocked, setUnlocked] = useState(false) // "hohoho" digitado (até "chega" ou recarregar)
     const [music, setMusic] = useState(true)
-    const showing = isNatal && on
+    const musicOn = isNatal && unlocked && music
 
     const feed = useMemo(
         () =>
             createSecretCodes({
                 hohoho: () => {
-                    setOn(true)
+                    setUnlocked(true)
                     setMusic(true)
                 },
-                chega: () => setOn(false),
+                chega: () => setUnlocked(false),
             }),
         [],
     )
@@ -41,18 +40,18 @@ export function ChristmasParade() {
         return () => window.removeEventListener('keydown', onKey)
     }, [isNatal, feed])
 
-    // Música: um <audio> só, criado na primeira vez; toca enquanto o desfile e a música estiverem ligados.
+    // Música: um <audio> só, criado na primeira vez; toca depois do "hohoho" enquanto o botão estiver ligado.
     const audio = useRef<HTMLAudioElement | null>(null)
     useEffect(() => {
-        if (!showing || !music) return
+        if (!musicOn) return
         audio.current ??= Object.assign(new Audio(MUSIC_SRC), { loop: true, volume: 0.35 })
         const player = audio.current
         void player.play().catch(() => setMusic(false)) // navegador recusou o som: mostra o botão como desligado
         return () => player.pause()
-    }, [showing, music])
+    }, [musicOn])
 
     useEffect(() => {
-        if (!showing) return
+        if (!isNatal) return
         const root = document.documentElement
         root.dataset.xmas = 'on'
         root.style.setProperty('--xmas-snowman', `url("data:image/svg+xml,${encodeURIComponent(SNOWMAN_SVG)}")`)
@@ -60,13 +59,13 @@ export function ChristmasParade() {
             delete root.dataset.xmas
             root.style.removeProperty('--xmas-snowman')
         }
-    }, [showing])
+    }, [isNatal])
 
-    if (!showing) return null
+    if (!isNatal) return null
     return (
         <>
             <ParadeArt />
-            <MusicButton playing={music} onToggle={() => setMusic((m) => !m)} />
+            {unlocked && <MusicButton playing={music} onToggle={() => setMusic((m) => !m)} />}
             {createPortal(<SnowArt />, document.body)}
         </>
     )
@@ -305,15 +304,44 @@ export function SnowArt() {
 
 // Boneco de neve como imagem do CSS (data URI): fica no fluxo da topbar, logo depois do nome da página.
 export const SNOWMAN_SVG =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -4 26 44">' +
-    '<circle cx="13" cy="29" r="10" fill="#f4f7fb" stroke="#c9d3df"/>' +
-    '<circle cx="13" cy="13" r="7" fill="#f4f7fb" stroke="#c9d3df"/>' +
-    '<rect x="7" y="2" width="12" height="3" fill="#1c1a17"/>' +
-    '<rect x="9" y="-3" width="8" height="6" fill="#1c1a17"/>' +
-    '<circle cx="10.5" cy="12" r="1" fill="#1c1a17"/>' +
-    '<circle cx="15.5" cy="12" r="1" fill="#1c1a17"/>' +
-    '<path d="M13 14l5 1.2-5 .8z" fill="#e8731a"/>' +
-    '<rect x="6" y="18" width="14" height="2.5" fill="#c62828"/>' +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 50">' +
+    '<defs>' +
+    '<radialGradient id="n" cx="0.38" cy="0.32" r="0.75">' +
+    '<stop offset="0" stop-color="#ffffff"/><stop offset="0.7" stop-color="#eef3f9"/><stop offset="1" stop-color="#c4d1e0"/>' +
+    '</radialGradient>' +
+    '<linearGradient id="c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9a3c"/><stop offset="1" stop-color="#d9591a"/></linearGradient>' +
+    '<linearGradient id="h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a3632"/><stop offset="0.4" stop-color="#1c1a17"/><stop offset="1" stop-color="#0d0c0b"/></linearGradient>' +
+    '</defs>' +
+    // sombra no chão
+    '<ellipse cx="15" cy="48.6" rx="9" ry="1.2" fill="#000000" opacity="0.18"/>' +
+    // braços de galho
+    '<path d="M8.5 25L2.5 19.5M4.6 21.4l-2.4.6M21.5 25l6-5.5M25.6 21.4l1.6-2" stroke="#6b4423" stroke-width="1.1" stroke-linecap="round" fill="none"/>' +
+    // três bolas de neve
+    '<circle cx="15" cy="39" r="9.5" fill="url(#n)"/>' +
+    '<circle cx="15" cy="26.5" r="8" fill="url(#n)"/>' +
+    '<circle cx="15" cy="15" r="6" fill="url(#n)"/>' +
+    // botões de carvão
+    '<circle cx="15" cy="26.4" r="0.9" fill="#1c1a17"/><circle cx="15" cy="29.8" r="0.9" fill="#1c1a17"/>' +
+    '<circle cx="15" cy="37" r="0.9" fill="#1c1a17"/>' +
+    // cachecol listrado, com a ponta caindo
+    '<path d="M18 21.6l3.4 7.4l-3.6 1l-1.6-7.6z" fill="#c62828"/>' +
+    '<path d="M19.4 25.6l2.2-.6M20.4 27.8l1.8-.5" stroke="#ffffff" stroke-width="0.8"/>' +
+    '<path d="M8.8 19.8q6.2 3.4 12.4 0v2.8q-6.2 3.4-12.4 0z" fill="#e0453d"/>' +
+    '<path d="M11.4 21.1v2.8M14 21.6v2.8M16.6 21.6v2.8M19.2 21.1v2.8" stroke="#ffffff" stroke-width="0.7" opacity="0.85"/>' +
+    // rosto: olhos, bochechas, nariz de cenoura, sorriso
+    '<circle cx="12.8" cy="13.8" r="0.9" fill="#1c1a17"/><circle cx="17.2" cy="13.8" r="0.9" fill="#1c1a17"/>' +
+    '<circle cx="13.1" cy="13.5" r="0.3" fill="#ffffff"/><circle cx="17.5" cy="13.5" r="0.3" fill="#ffffff"/>' +
+    '<circle cx="11.2" cy="16.4" r="1.1" fill="#f19c8f" opacity="0.6"/><circle cx="18.8" cy="16.4" r="1.1" fill="#f19c8f" opacity="0.6"/>' +
+    '<path d="M15 15.2l6.4 1.4l-6.4 1.2z" fill="url(#c)"/>' +
+    '<circle cx="12.7" cy="18.1" r="0.45" fill="#1c1a17"/><circle cx="14" cy="18.8" r="0.45" fill="#1c1a17"/>' +
+    '<circle cx="16" cy="18.8" r="0.45" fill="#1c1a17"/><circle cx="17.3" cy="18.1" r="0.45" fill="#1c1a17"/>' +
+    // cartola com faixa vermelha e ramo de azevinho
+    '<rect x="10" y="1.4" width="10" height="8" rx="1.2" fill="url(#h)"/>' +
+    '<rect x="10" y="6.2" width="10" height="2" fill="#c62828"/>' +
+    '<ellipse cx="15" cy="9.6" rx="8" ry="1.6" fill="url(#h)"/>' +
+    '<ellipse cx="18.4" cy="5.6" rx="1.7" ry="0.8" transform="rotate(-30 18.4 5.6)" fill="#1e7a46"/>' +
+    '<ellipse cx="20.4" cy="6" rx="1.7" ry="0.8" transform="rotate(25 20.4 6)" fill="#2e9a5a"/>' +
+    '<circle cx="19.3" cy="6.6" r="0.8" fill="#e02b2b"/>' +
     '</svg>'
 
 export const MUSIC_SRC = '/audio/natal/jingle-bell-rock.m4a'
