@@ -35,7 +35,8 @@ function render(today: Date) {
 }
 
 describe('ChristmasParade', () => {
-    it('fora do Natal: nada (no Natal o desfile é padrão; o hohoho só liga a música)', () => {
+    it('começa desligada (só liga com hohoho), mesmo no Natal', () => {
+        expect(render(new Date(2026, 11, 10))).toBe('')
         expect(render(new Date(2026, 10, 10))).toBe('')
     })
 
@@ -52,7 +53,7 @@ describe('ChristmasParade', () => {
         expect(renaX).toBeGreaterThan(sleighX)
     })
 
-    it('voo grande ao carregar: trenó maior, decorativo, com ids próprios (não repete os da topbar)', () => {
+    it('voo grande ao digitar hohoho: trenó maior, decorativo, com ids próprios (não repete os da topbar)', () => {
         const fly = renderToStaticMarkup(<SantaFlyover onDone={() => {}} />)
         expect(fly).toContain('class="xmas-flyover"')
         expect(fly).toContain('aria-hidden="true"')

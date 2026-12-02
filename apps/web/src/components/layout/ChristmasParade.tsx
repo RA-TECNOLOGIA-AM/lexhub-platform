@@ -4,31 +4,36 @@ import { useAppearance } from '../../contexts/appearance-context.ts'
 import { createSecretCodes, isTypingTarget } from '../../lib/secretCode.ts'
 import { Icon } from '../ui/Icon.tsx'
 
-// Módulo: o desfile de Natal. Vale sempre que o tema do Natal estiver valendo (resolved.season === 'natal'):
+// Módulo: o desfile secreto do Natal. Só com o tema do Natal valendo (resolved.season === 'natal').
+// Digitar "hohoho" fora de campos liga tudo; "chega" desliga tudo. Dura até "chega" ou recarregar.
+// - Ao ligar: um trenó grande cruza a tela uma vez (SantaFlyover, portal no <body>); enquanto ele voa,
+//   o trenó da topbar fica de fora e entra quando o arco termina.
 // - Na topbar: Papai Noel no trenó (a rena na frente) cruzando e presentes pulando.
 // - Boneco de neve logo depois do nome da página: <html data-xmas> liga um ::after no .topbar-start (CSS).
 // - Neve caindo na página toda (portal no <body>).
-// - Ao carregar a página: um trenó grande cruza a tela uma vez (SantaFlyover, portal no <body>);
-//   enquanto ele voa, o trenó da topbar sai e volta quando o arco termina.
-// Comando secreto só para a música (public/audio/natal), em loop: digitar "hohoho" fora de campos toca
-// (a tecla libera o som no navegador) e mostra o botão de som na topbar; "chega" para e tira o botão.
+// - Música de fundo (public/audio/natal), em loop; começa com o "hohoho" (a tecla libera o som no navegador).
+//   O botão de som na topbar (à esquerda da busca) liga/desliga só a música.
 // Os desenhos são decorativos: aria-hidden e sem cliques (pointer-events: none).
 export function ChristmasParade() {
     const { resolved } = useAppearance()
     const isNatal = resolved.season === 'natal'
-    const [unlocked, setUnlocked] = useState(false) // "hohoho" digitado (até "chega" ou recarregar)
+    const [on, setOn] = useState(false) // "hohoho" digitado (até "chega" ou recarregar)
     const [music, setMusic] = useState(true)
-    const [flyover, setFlyover] = useState(true) // voo grande: uma vez a cada carregamento da página
-    const musicOn = isNatal && unlocked && music
+    const [flyover, setFlyover] = useState(false) // voo grande: uma vez a cada "hohoho"
+    const showing = isNatal && on
 
     const feed = useMemo(
         () =>
             createSecretCodes({
                 hohoho: () => {
-                    setUnlocked(true)
+                    setOn(true)
                     setMusic(true)
+                    setFlyover(true)
                 },
-                chega: () => setUnlocked(false),
+                chega: () => {
+                    setOn(false)
+                    setFlyover(false)
+                },
             }),
         [],
     )
@@ -43,18 +48,18 @@ export function ChristmasParade() {
         return () => window.removeEventListener('keydown', onKey)
     }, [isNatal, feed])
 
-    // Música: um <audio> só, criado na primeira vez; toca depois do "hohoho" enquanto o botão estiver ligado.
+    // Música: um <audio> só, criado na primeira vez; toca enquanto o desfile e a música estiverem ligados.
     const audio = useRef<HTMLAudioElement | null>(null)
     useEffect(() => {
-        if (!musicOn) return
+        if (!showing || !music) return
         audio.current ??= Object.assign(new Audio(MUSIC_SRC), { loop: true, volume: 0.35 })
         const player = audio.current
         void player.play().catch(() => setMusic(false)) // navegador recusou o som: mostra o botão como desligado
         return () => player.pause()
-    }, [musicOn])
+    }, [showing, music])
 
     useEffect(() => {
-        if (!isNatal) return
+        if (!showing) return
         const root = document.documentElement
         root.dataset.xmas = 'on'
         root.style.setProperty('--xmas-snowman', `url("data:image/svg+xml,${encodeURIComponent(SNOWMAN_SVG)}")`)
@@ -62,14 +67,14 @@ export function ChristmasParade() {
             delete root.dataset.xmas
             root.style.removeProperty('--xmas-snowman')
         }
-    }, [isNatal])
+    }, [showing])
 
-    if (!isNatal) return null
+    if (!showing) return null
     return (
         <>
             <ParadeArt sleigh={!flyover} />
             {flyover && createPortal(<SantaFlyover onDone={() => setFlyover(false)} />, document.body)}
-            {unlocked && <MusicButton playing={music} onToggle={() => setMusic((m) => !m)} />}
+            <MusicButton playing={music} onToggle={() => setMusic((m) => !m)} />
             {createPortal(<SnowArt />, document.body)}
         </>
     )
@@ -253,7 +258,7 @@ export function SleighSvg({
     )
 }
 
-// Voo grande: ao carregar a página, o trenó cruza a tela toda uma vez, subindo em arco, e some.
+// Voo grande: ao digitar "hohoho", o trenó cruza a tela toda uma vez, subindo em arco, e some.
 // Fim da animação (onAnimationEnd) tira o desenho da página. Com movimento reduzido, nem aparece (CSS).
 export function SantaFlyover({ onDone }: { onDone: () => void }) {
     return (
