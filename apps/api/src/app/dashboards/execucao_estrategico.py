@@ -88,6 +88,7 @@ CAMPOS = {
             "execucao_por_comarca_total",
             "execucao_alvaras_expedidos_por_dia_NG",
             "execucao_alvara_expedido_lista_NG",
+            "execucao_pagamento_voluntario_lista_NG",
         ),
     },
     "condenacao_anterior": {

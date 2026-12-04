@@ -2239,6 +2239,7 @@ class DashboardResponse(BaseModel):
     execucao_taxa_conclusao_por_funcionario_NG: Optional[List[Dict[str, Any]]] = None
     execucao_entrada_fluxo_cs_por_mes_NG: Optional[List[Dict[str, Any]]] = None
     execucao_alvara_expedido_lista_NG: Optional[List[Dict[str, Any]]] = None
+    execucao_pagamento_voluntario_lista_NG: Optional[List[Dict[str, Any]]] = None
     execucao_alvaras_expedidos_por_dia_NG: Optional[List[Dict[str, Any]]] = None
     execucao_acordos_alvaras_expedidos_por_dia_NG: Optional[List[Dict[str, Any]]] = None
     execucao_acordos_alvara_expedido_lista_NG: Optional[List[Dict[str, Any]]] = None
@@ -2287,6 +2288,7 @@ class DashboardResponse(BaseModel):
     execucao_taxa_conclusao_por_funcionario_RJ: Optional[List[Dict[str, Any]]] = None
     execucao_entrada_fluxo_cs_por_mes_RJ: Optional[List[Dict[str, Any]]] = None
     execucao_alvara_expedido_lista_RJ: Optional[List[Dict[str, Any]]] = None
+    execucao_pagamento_voluntario_lista_RJ: Optional[List[Dict[str, Any]]] = None
     execucao_alvaras_expedidos_por_dia_RJ: Optional[List[Dict[str, Any]]] = None
     execucao_acordos_alvaras_expedidos_por_dia_RJ: Optional[List[Dict[str, Any]]] = None
     execucao_acordos_alvara_expedido_lista_RJ: Optional[List[Dict[str, Any]]] = None
@@ -2799,6 +2801,7 @@ class DashboardResponse(BaseModel):
     execucao_taxa_conclusao_por_funcionario_LA: Optional[List[Dict[str, Any]]] = None
     execucao_entrada_fluxo_cs_por_mes_LA: Optional[List[Dict[str, Any]]] = None
     execucao_alvara_expedido_lista_LA: Optional[List[Dict[str, Any]]] = None
+    execucao_pagamento_voluntario_lista_LA: Optional[List[Dict[str, Any]]] = None
     execucao_alvaras_expedidos_por_dia_LA: Optional[List[Dict[str, Any]]] = None
     execucao_acordos_alvaras_expedidos_por_dia_LA: Optional[List[Dict[str, Any]]] = None
     execucao_acordos_alvara_expedido_lista_LA: Optional[List[Dict[str, Any]]] = None

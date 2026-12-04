@@ -147,6 +147,7 @@ from app.analyses.LA.execucao_LA import (
     list_execucao_atividades_periodo_LA,
     list_execucao_atividades_por_prazo_periodo_LA,
     list_processos_alvara_expedido_LA,
+    list_processos_pagamento_voluntario_LA,
 )
 from app.analyses.LA.execucao_acordos_LA import (
     _extrair_duracoes_dias as _duracoes_execucao_acordos_la,
@@ -481,6 +482,7 @@ from app.analyses.NG.execucao import (
     list_execucao_atividades_periodo_NG,
     list_execucao_atividades_por_prazo_periodo_NG,
     list_processos_alvara_expedido_NG,
+    list_processos_pagamento_voluntario_NG,
     list_processos_diligencia_expedicao_alvara_cumprida_execucao_NG,
 )
 from app.analyses.NG.execucao_acordos import (
@@ -751,6 +753,7 @@ from app.analyses.RJ.execucao_RJ import (
     list_execucao_atividades_periodo_RJ,
     list_execucao_atividades_por_prazo_periodo_RJ,
     list_processos_alvara_expedido_RJ,
+    list_processos_pagamento_voluntario_RJ,
     list_processos_diligencia_expedicao_alvara_cumprida_execucao_RJ,
 )
 from app.analyses.RJ.execucao_acordos_RJ import (
@@ -1395,6 +1398,7 @@ def _build_execucao_stats(
         else None
     )
     alvara_expedido_lista = list_processos_alvara_expedido_NG(all_execucao)
+    pagamento_voluntario_lista = list_processos_pagamento_voluntario_NG(all_execucao, agendamentos)
     ag_filtrados: Optional[List[Dict]] = None
     if agendamentos is not None:
         ag_filtrados = filtrar_agendamentos_execucao_NG(
@@ -1481,6 +1485,7 @@ def _build_execucao_stats(
     charts = {
         "execucao_entrada_fluxo_cs_por_mes_NG": entrada_fluxo_cs_por_mes,
         "execucao_alvara_expedido_lista_NG": alvara_expedido_lista,
+        "execucao_pagamento_voluntario_lista_NG": pagamento_voluntario_lista,
         "execucao_alvaras_expedidos_por_dia_NG": group_alvaras_expedidos_por_dia_NG(all_execucao),
         "execucao_por_subfase": [
             ChartDataPoint(**x) for x in group_execucao_por_subfase(execucao)
@@ -1750,6 +1755,7 @@ def _build_execucao_RJ_stats(
         else None
     )
     alvara_expedido_lista = list_processos_alvara_expedido_RJ(all_execucao)
+    pagamento_voluntario_lista = list_processos_pagamento_voluntario_RJ(all_execucao, agendamentos)
     ag_filtrados: Optional[List[Dict]] = None
     if agendamentos is not None:
         ag_filtrados = filtrar_agendamentos_execucao_RJ(
@@ -1830,6 +1836,7 @@ def _build_execucao_RJ_stats(
     charts = {
         "execucao_entrada_fluxo_cs_por_mes_RJ": entrada_fluxo_cs_por_mes,
         "execucao_alvara_expedido_lista_RJ": alvara_expedido_lista,
+        "execucao_pagamento_voluntario_lista_RJ": pagamento_voluntario_lista,
         "execucao_alvaras_expedidos_por_dia_RJ": group_alvaras_expedidos_por_dia_RJ(all_execucao),
         "execucao_por_subfase_RJ": [
             ChartDataPoint(**x) for x in group_execucao_RJ_por_subfase(execucao)
@@ -3146,6 +3153,7 @@ def _build_execucao_LA_stats(
         else None
     )
     alvara_expedido_lista = list_processos_alvara_expedido_LA(all_execucao)
+    pagamento_voluntario_lista = list_processos_pagamento_voluntario_LA(all_execucao, agendamentos)
     ag_filtrados: Optional[List[Dict]] = None
     if agendamentos is not None:
         ag_filtrados = filtrar_agendamentos_execucao_LA(
@@ -3222,6 +3230,7 @@ def _build_execucao_LA_stats(
     charts = {
         "execucao_entrada_fluxo_cs_por_mes_LA": entrada_fluxo_cs_por_mes,
         "execucao_alvara_expedido_lista_LA": alvara_expedido_lista,
+        "execucao_pagamento_voluntario_lista_LA": pagamento_voluntario_lista,
         "execucao_alvaras_expedidos_por_dia_LA": group_alvaras_expedidos_por_dia_LA(all_execucao),
         "execucao_por_subfase_LA": [ChartDataPoint(**x) for x in group_execucao_por_subfase_LA(execucao)],
         "valor_execucao_por_subfase_LA": [

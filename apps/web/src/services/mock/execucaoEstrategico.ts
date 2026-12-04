@@ -72,6 +72,28 @@ function alvarasLista(n: number, desloc: number, acordo: boolean): Obj[] {
     })
 }
 
+// AG. PAGAMENTO VOLUNTÁRIO: os processos da subfase com o prazo da atividade "Monitorar Pagamento Voluntário"
+// (vencidos, hoje e futuros; um sem atividade aberta), contados a partir de hoje.
+function pagamentoVoluntarioLista(n: number): Obj[] {
+    const hoje = new Date()
+    return Array.from({ length: n }, (_, i) => {
+        const prazo = new Date(hoje)
+        prazo.setDate(hoje.getDate() + ((i * 5) % 27) - 6)
+        const semAtividade = i === n - 1
+        return {
+            numero_processo: processo(300 + i),
+            subfase: 'AG. PAGAMENTO VOLUNTÁRIO',
+            materia: ['CESTA', 'RMC', 'MORA', 'ANP'][i % 4],
+            comarca: ['MANAUS', 'JOÃO PESSOA', 'PARINTINS'][i % 3],
+            valor: 4_800 + i * 1_937.25,
+            atividade: semAtividade ? null : `MONITORAR PAGAMENTO VOLUNTÁRIO${i % 2 ? ' 2' : ''}`,
+            status_atividade: semAtividade ? null : 'Recebido',
+            responsavel: semAtividade ? null : ['Nicoly Aguiar', 'Guilherme Walter', 'Marcelo Braga'][i % 3],
+            prazo: semAtividade ? null : prazo.toISOString().slice(0, 10),
+        }
+    })
+}
+
 function taxa(k: number): Obj {
     const linha = (fluxo: string, q: number, dec: number, exe: number) => ({
         fluxo,
@@ -134,7 +156,10 @@ export function execucaoEstrategicoFor(unit: string): EstrategicoResponse {
             ...p,
             value: Math.round(p.value * 0.04),
         })),
-        valor_execucao_por_subfase: materiaValor(c.valor_execucao_por_subfase, 0.05),
+        valor_execucao_por_subfase: [
+            ...materiaValor(c.valor_execucao_por_subfase, 0.05),
+            { name: 'AG. PAGAMENTO VOLUNTÁRIO', value: 243_000 },
+        ],
         execucao_por_ano_ajuizamento_NG: anos(0.05),
         execucao_por_comarca_entrada: comValor(c.execucao_por_comarca_entrada, 27_000),
         execucao_por_comarca_saida: comValor(c.execucao_por_comarca_saida, 26_500),
@@ -159,6 +184,11 @@ export function execucaoEstrategicoFor(unit: string): EstrategicoResponse {
         execucao_por_comarca_total: comValor(c.execucao_por_comarca_total, 23_500),
         execucao_alvaras_expedidos_por_dia_NG: alvarasPorDia(1),
         execucao_alvara_expedido_lista_NG: alvarasLista(18, 0, false),
+        execucao_pagamento_voluntario_lista_NG: pagamentoVoluntarioLista(14),
+        valor_execucao_por_subfase: [
+            ...(c.valor_execucao_por_subfase as Point[]),
+            { name: 'AG. PAGAMENTO VOLUNTÁRIO', value: 1_180_000 },
+        ],
     }
     const cAnt = {
         stats: {

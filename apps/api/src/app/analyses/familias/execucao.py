@@ -549,6 +549,71 @@ def list_processos_alvara_expedido(execucao: list[dict[str, Any]]) -> list[dict[
     return sorted(itens, key=lambda x: x["data_expedicao_alvara"] or "", reverse=True)
 
 
+SUBFASE_PAGAMENTO_VOLUNTARIO = "AG. PAGAMENTO VOLUNTÁRIO"
+# A atividade do LexFlow que acompanha a subfase (NG: "EXECUÇÃO - MONITORAR PAGAMENTO VOLUNTÁRIO" e a do
+# fluxo 2, "... VOLUNTÁRIO 2"; a query dos agendamentos já tira o "EXECUÇÃO - " do nome).
+_ATIVIDADE_PAGAMENTO_VOLUNTARIO = "MONITORAR PAGAMENTO VOLUNTÁRIO"
+
+
+def _e_atividade_pagamento_voluntario(nome: str) -> bool:
+    base = _ATIVIDADE_PAGAMENTO_VOLUNTARIO.casefold()
+    chave = " ".join(nome.split()).casefold()
+    return chave == base or (chave.startswith(base + " ") and chave[len(base) + 1 :].isdigit())
+
+
+def list_processos_pagamento_voluntario(
+    execucao: list[dict[str, Any]],
+    agendamentos: Optional[list[dict[str, Any]]],
+) -> list[dict[str, Any]]:
+    """
+    Processos atualmente na Execução (mesma base do gráfico "Valor por subfase") com subfase
+    "AG. PAGAMENTO VOLUNTÁRIO", com o prazo da atividade aberta "MONITORAR PAGAMENTO VOLUNTÁRIO"
+    (ou "... 2") do processo — o modal da subfase no Execução Estratégico.
+
+    Valor = o mesmo do gráfico (:func:`_get_valor_execucao_em_aberto`), para o total do modal
+    bater com a barra. Havendo mais de uma atividade aberta, vale a de prazo mais próximo.
+    Sem atividade aberta, prazo/atividade/responsável vêm ``None``. Ordenado pelo prazo
+    (mais urgente primeiro; sem prazo por último).
+    """
+    abertas: dict[int, dict[str, Any]] = {}
+    for row in agendamentos or []:
+        if (_get_ag_status(row) or "") in _STATUS_INATIVO_EXEC:
+            continue
+        if not _e_atividade_pagamento_voluntario(_get_ag_atividade_nome(row)):
+            continue
+        pid = _to_int(_get_ag_processo_id(row))
+        if pid is None:
+            continue
+        atual = abertas.get(pid)
+        prazo = _get_ag_prazo(row)
+        if atual is None or (prazo is not None and (atual["prazo"] is None or prazo < atual["prazo"])):
+            abertas[pid] = {"row": row, "prazo": prazo}
+
+    alvo = SUBFASE_PAGAMENTO_VOLUNTARIO.casefold()
+    itens: list[dict[str, Any]] = []
+    for p in _filtrar_em_execucao(execucao):
+        if _normalizar_subfase(p.get("SUBFASE")).casefold() != alvo:
+            continue
+        pid = _to_int(p.get("id") or p.get("ID"))
+        ag = abertas.get(pid) if pid is not None else None
+        prazo = ag["prazo"] if ag else None
+        valor = _get_valor_execucao_em_aberto(p)
+        itens.append({
+            "id": pid,
+            "numero_processo": str(p.get("NUMERO_PROCESSO") or "").strip() or None,
+            "subfase": _normalizar_subfase(p.get("SUBFASE")),
+            "materia": _normalizar_materia(p.get("MATERIA")),
+            "comarca": _normalizar_comarca(p.get("COMARCA")),
+            "valor": _converter_valor(valor) if valor is not None else None,
+            "agendamento_id": _to_int(ag["row"].get("id") or ag["row"].get("ID")) if ag else None,
+            "atividade": _get_ag_atividade_nome(ag["row"]) if ag else None,
+            "status_atividade": _get_ag_status(ag["row"]) if ag else None,
+            "responsavel": _get_ag_funcionario_atribuido(ag["row"]) if ag else None,
+            "prazo": prazo.isoformat() if prazo else None,
+        })
+    return sorted(itens, key=lambda x: (x["prazo"] is None, x["prazo"] or "", x["numero_processo"] or ""))
+
+
 def _normalizar_subfase(raw: Any) -> str:
     return textos.rotulo(raw, "Sem subfase")
 

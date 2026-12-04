@@ -359,6 +359,16 @@ export function ExecucaoEstrategicoDoc() {
                             <strong>Total</strong> ou <strong>Entrada</strong>. Clique em uma barra para filtrar o
                             restante da página por aquela subfase.
                         </p>
+                        <p>
+                            A barra <strong>AG. PAGAMENTO VOLUNTÁRIO</strong> (com o ícone de lista) também abre um
+                            modal com os processos da Execução Condenação nessa subfase agora (com os filtros da página,
+                            sem o período): nº do processo, matéria e comarca, o responsável e o{' '}
+                            <strong>prazo da atividade Monitorar Pagamento Voluntário</strong> (ou a do fluxo 2) aberta
+                            no processo, os dias corridos que faltam ou de atraso e o valor da execução — o mesmo valor
+                            da barra. Processo sem essa atividade aberta aparece no fim, como &quot;Sem atividade
+                            aberta&quot;. O rodapé do modal liga ou tira o filtro da subfase. No escopo Acordos a barra
+                            só filtra, porque essa atividade é do setor Execução.
+                        </p>
                     </DocFeature>
                     <DocFeature title="Ano de Ajuizamento (Entradas / Total)" tone="accent" badge="Pizza · Clicável">
                         <p>
