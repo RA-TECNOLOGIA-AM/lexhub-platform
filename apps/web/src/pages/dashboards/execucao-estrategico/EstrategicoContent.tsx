@@ -25,18 +25,22 @@ import {
     alvarasPorDia,
     alvarasPorMes,
     confeccao,
+    diasAte,
     diasUteisAte,
     distribuicoes,
     escopoDe,
     indicadores,
     lados,
+    pagamentoVoluntario,
     previsaoCompensacao,
     series,
+    SUBFASE_PAGAMENTO_VOLUNTARIO,
     type Alvara,
     type AlvaraDia,
     type Comarca,
     type EstrategicoResponse,
     type Fluxo,
+    type PagamentoVoluntario,
     type TarefaCS,
     type TaxaAtualizacao,
 } from './estrategico.ts'
@@ -98,6 +102,7 @@ export function EstrategicoContent({ data, filters = {}, onFiltersChange }: Cont
     const [modoComarca, setModoComarca] = useState<'total' | 'entrada' | 'saida'>('total')
     const [modoCxA, setModoCxA] = useState<'total' | 'entrada' | 'saida'>('total')
     const [listaCS, setListaCS] = useState<'abertas' | 'concluidas' | null>(null)
+    const [pvAberto, setPvAberto] = useState(false) // modal da subfase AG. PAGAMENTO VOLUNTÁRIO
 
     const set = onFiltersChange
     const alternar = set && ((key: keyof DashboardFilters, v: string) => set(toggleFilter(filters, key, v)))
@@ -127,6 +132,20 @@ export function EstrategicoContent({ data, filters = {}, onFiltersChange }: Cont
     const materias = dist.materia[modoMateria]
     const comarcas = dist.comarca[modoComarca]
     const selAtividade = filters.atividade_execucao ?? []
+    // AG. PAGAMENTO VOLUNTÁRIO: além de filtrar (se ainda não filtra), abre o modal com os processos e o prazo
+    // da atividade "Monitorar Pagamento Voluntário" — como as rubricas reunidas do Peticionamento.
+    // Só a Condenação tem essa lista; no escopo Acordos a subfase volta a só filtrar.
+    const pv = pagamentoVoluntario(l)
+    const comModalPv = l.incluirCondenacao
+    const pvFiltrada = filters.subfase?.includes(SUBFASE_PAGAMENTO_VOLUNTARIO) ?? false
+    const porSubfase = (v: string) => {
+        if (comModalPv && v === SUBFASE_PAGAMENTO_VOLUNTARIO) {
+            if (!pvFiltrada) alternar?.('subfase', v)
+            setPvAberto(true)
+            return
+        }
+        alternar?.('subfase', v)
+    }
 
     return (
         <div className="dsecs">
@@ -403,7 +422,7 @@ export function EstrategicoContent({ data, filters = {}, onFiltersChange }: Cont
                     <ChartCard
                         className="ex-rolagem"
                         title="Valor por subfase"
-                        subtitle="Condenação: valor da execução; Acordos: alçada final · clique para filtrar"
+                        subtitle={`Condenação: valor da execução; Acordos: alçada final · clique para filtrar${comModalPv ? ` (${SUBFASE_PAGAMENTO_VOLUNTARIO} também abre a lista com os prazos)` : ''}`}
                         action={
                             <Segmented
                                 label="Subfases"
@@ -422,8 +441,12 @@ export function EstrategicoContent({ data, filters = {}, onFiltersChange }: Cont
                             valueOutside
                             wrapNames
                             selected={filters.subfase}
-                            onSelect={alternar && ((v) => alternar('subfase', v))}
+                            onSelect={alternar || comModalPv ? porSubfase : undefined}
                             selectLabel="Filtrar pela subfase"
+                            stacked={comModalPv ? [SUBFASE_PAGAMENTO_VOLUNTARIO] : []}
+                            stackedIcon="list"
+                            stackedHint="Clique para filtrar e ver os processos com o prazo da atividade"
+                            stackedAction="Filtrar e ver os processos de"
                         />
                     </ChartCard>
                 </div>
@@ -694,6 +717,14 @@ export function EstrategicoContent({ data, filters = {}, onFiltersChange }: Cont
             </DashSection>
 
             {taxaAberta && <TaxaModal taxa={k.taxa} onClose={() => setTaxaAberta(false)} />}
+            {pvAberto && comModalPv && (
+                <PagamentoVoluntarioModal
+                    linhas={pv}
+                    filtrada={pvFiltrada}
+                    onToggleFilter={alternar && (() => alternar('subfase', SUBFASE_PAGAMENTO_VOLUNTARIO))}
+                    onClose={() => setPvAberto(false)}
+                />
+            )}
             {listaCS && (
                 <AtividadesCSModal
                     tipo={listaCS}
@@ -1003,6 +1034,162 @@ function AlvarasLista({ linhas }: { linhas: Alvara[] }) {
             </div>
             <Paginador pagina={p.pagina} total={p.total} onChange={p.setPagina} />
         </ChartCard>
+    )
+}
+
+type OrdemPv = 'processo' | 'data' | 'prazo' | 'valor'
+
+const prazoTexto = (f: number | null) =>
+    f === null
+        ? 'Sem atividade aberta'
+        : f > 0
+          ? f > 1
+              ? `Faltam ${f} dias`
+              : 'Falta 1 dia'
+          : f === 0
+            ? 'Vence hoje'
+            : `${-f} dia${f < -1 ? 's' : ''} de atraso`
+
+// O modal da subfase AG. PAGAMENTO VOLUNTÁRIO: os processos dela (com os filtros da página) e o prazo da atividade
+// "Monitorar Pagamento Voluntário" aberta de cada um, no formato da lista de Alvarás expedidos.
+function PagamentoVoluntarioModal({
+    linhas,
+    filtrada,
+    onToggleFilter,
+    onClose,
+}: {
+    linhas: PagamentoVoluntario[]
+    filtrada: boolean
+    onToggleFilter?: () => void
+    onClose: () => void
+}) {
+    // Como a lista de Alvarás expedidos: sem ordem escolhida, a da API (prazo mais urgente primeiro, sem
+    // atividade no fim); clicar no cabeçalho ordena por ele e clicar de novo inverte. Vazio fica sempre no fim.
+    const [ordem, setOrdem] = useState<{ chave: OrdemPv; asc: boolean } | null>(null)
+    const [hoje] = useState(hojeIso)
+    const comPrazo = linhas.map((a) => ({ ...a, faltam: a.prazo ? diasAte(a.prazo, hoje) : null }))
+    const chave = (a: (typeof comPrazo)[number]): string | number | null =>
+        ordem?.chave === 'valor'
+            ? a.valor
+            : ordem?.chave === 'prazo'
+              ? a.faltam
+              : ordem?.chave === 'processo'
+                ? a.processo || null
+                : a.prazo
+    const ordenadas = ordem
+        ? [...comPrazo].sort((x, y) => {
+              const a = chave(x)
+              const b = chave(y)
+              if (a === null) return b === null ? 0 : 1
+              if (b === null) return -1
+              const c = a < b ? -1 : a > b ? 1 : 0
+              return ordem.asc ? c : -c
+          })
+        : comPrazo
+    const p = usePagina(ordenadas, 20)
+    const total = linhas.reduce((t, a) => t + (a.valor ?? 0), 0)
+    const atrasados = comPrazo.filter((a) => a.faltam !== null && a.faltam < 0).length
+    const semAtividade = comPrazo.filter((a) => a.faltam === null).length
+    const cab = (rotulo: string, c: OrdemPv) => (
+        <button
+            type="button"
+            className="linkbtn"
+            onClick={() => setOrdem((o) => (o?.chave === c ? { chave: c, asc: !o.asc } : { chave: c, asc: true }))}
+        >
+            {rotulo}
+            {ordem?.chave === c ? (ordem.asc ? ' ↑' : ' ↓') : ''}
+        </button>
+    )
+    return (
+        <Modal
+            className="ex-modal ex-modal-largo"
+            title={
+                <span className="rubricas-title">
+                    <Icon name="list" size={20} />
+                    {SUBFASE_PAGAMENTO_VOLUNTARIO}
+                </span>
+            }
+            subtitle={`${fmt.int(linhas.length)} processo(s) · ${fmt.brl(total)}${atrasados ? ` · ${fmt.int(atrasados)} com prazo vencido` : ''}${semAtividade ? ` · ${fmt.int(semAtividade)} sem atividade aberta` : ''}`}
+            description="Processos da Execução Condenação nesta subfase agora, com os filtros da página (sem o período). A previsão é o prazo da atividade Monitorar Pagamento Voluntário aberta no processo (passe o mouse no responsável para ver a atividade); o valor é o da execução, o mesmo do gráfico."
+            onClose={onClose}
+            footer={
+                <>
+                    {onToggleFilter && (
+                        <button className="btn btn-ghost" type="button" onClick={onToggleFilter}>
+                            <Icon name="filter" size={16} />
+                            {filtrada ? 'Tirar o filtro desta subfase' : 'Filtrar a página por esta subfase'}
+                        </button>
+                    )}
+                    <button className="btn btn-info" type="button" onClick={onClose}>
+                        Fechar
+                    </button>
+                </>
+            }
+        >
+            <div className="ex-modal-corpo">
+                <div className="ex-lista compacta">
+                    <DataTable
+                        rows={p.itens}
+                        rowKey={(a) => a.processo}
+                        empty="Nenhum processo nesta subfase com os filtros da página."
+                        columns={[
+                            {
+                                header: cab('Nº do processo', 'processo'),
+                                render: (a) => <span className="num">{numeroCnj(a.processo)}</span>,
+                            },
+                            {
+                                header: 'Matéria',
+                                render: (a) => (
+                                    <span className="ex-tarefa">
+                                        {a.materia || '—'}
+                                        {a.comarca && <span className="muted small">{a.comarca}</span>}
+                                    </span>
+                                ),
+                            },
+                            {
+                                header: 'Responsável',
+                                render: (a) =>
+                                    a.atividade ? (
+                                        <span className="ex-corta ex-corta-curta" title={a.atividade}>
+                                            {a.responsavel || '—'}
+                                        </span>
+                                    ) : (
+                                        <span className="muted">—</span>
+                                    ),
+                            },
+                            {
+                                header: cab('Previsão', 'data'),
+                                render: (a) => <span className="num">{a.prazo ? diaLongo(a.prazo) : '—'}</span>,
+                            },
+                            {
+                                header: cab('Prazo', 'prazo'),
+                                render: (a) => (
+                                    <span
+                                        className={
+                                            a.faltam === null
+                                                ? 'muted'
+                                                : a.faltam < 0
+                                                  ? 'tone-text-danger'
+                                                  : a.faltam === 0
+                                                    ? 'tone-text-warn'
+                                                    : 'tone-text-info'
+                                        }
+                                    >
+                                        {prazoTexto(a.faltam)}
+                                    </span>
+                                ),
+                            },
+                            {
+                                header: cab('Valor da execução', 'valor'),
+                                align: 'right',
+                                render: (a) => <span className="num">{a.valor === null ? '—' : fmt.brl(a.valor)}</span>,
+                            },
+                        ]}
+                    />
+                </div>
+                <Paginador pagina={p.pagina} total={p.total} onChange={p.setPagina} />
+            </div>
+        </Modal>
     )
 }
 

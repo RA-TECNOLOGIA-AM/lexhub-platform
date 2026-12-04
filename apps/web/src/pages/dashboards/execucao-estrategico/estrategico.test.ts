@@ -4,6 +4,7 @@ import {
     atividadesConfeccao,
     alvarasPorMes,
     comparativo,
+    diasAte,
     diasUteisAte,
     distribuicoes,
     escopoDe,
@@ -11,6 +12,7 @@ import {
     lados,
     mediaEMediana,
     mesAno,
+    pagamentoVoluntario,
     porAno,
     previsaoCompensacao,
     series,
@@ -170,6 +172,43 @@ describe('alvarás', () => {
         expect(diasUteisAte('2026-11-19', '2026-11-17')).toBe(2)
         expect(diasUteisAte('2026-11-17', '2026-11-17')).toBe(0)
         expect(diasUteisAte('2026-11-13', '2026-11-17')).toBeLessThan(0)
+    })
+})
+
+describe('AG. PAGAMENTO VOLUNTÁRIO', () => {
+    it('a lista vem da Condenação e some no escopo Acordos', () => {
+        const r = resp()
+        r.condenacao!.historico.execucao_pagamento_voluntario_lista_NG = [
+            {
+                numero_processo: '08073213020248152003',
+                materia: 'RCC',
+                comarca: 'JOÃO PESSOA',
+                valor: 1500.5,
+                atividade: 'MONITORAR PAGAMENTO VOLUNTÁRIO 2',
+                responsavel: 'Nicoly',
+                prazo: '2027-01-21',
+            },
+            { numero_processo: '1', materia: 'ANP', valor: null, atividade: null, responsavel: null, prazo: null },
+        ]
+        const [a, b] = pagamentoVoluntario(lados(r, 'ambos'))
+        expect(a).toEqual({
+            processo: '08073213020248152003',
+            materia: 'RCC',
+            comarca: 'JOÃO PESSOA',
+            valor: 1500.5,
+            atividade: 'MONITORAR PAGAMENTO VOLUNTÁRIO 2',
+            responsavel: 'Nicoly',
+            prazo: '2027-01-21',
+        })
+        expect(b.prazo).toBeNull()
+        expect(b.atividade).toBeNull()
+        expect(pagamentoVoluntario(lados(r, 'acordos'))).toEqual([])
+    })
+    it('prazo em dias corridos (negativo = atrasado)', () => {
+        expect(diasAte('2026-12-07', '2026-12-04')).toBe(3)
+        expect(diasAte('2026-12-04', '2026-12-04')).toBe(0)
+        expect(diasAte('2026-11-30', '2026-12-04')).toBe(-4)
+        expect(diasAte('2027-01-01', '2026-12-31')).toBe(1)
     })
 })
 

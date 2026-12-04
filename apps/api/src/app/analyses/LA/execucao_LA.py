@@ -149,6 +149,7 @@ _SUBFASES_ALVARA_EXPEDIDO = _familia._SUBFASES_ALVARA_EXPEDIDO
 
 
 list_processos_alvara_expedido_LA = _unidade.na_unidade(_familia._UNIDADE, _VALORES_UNIDADE, _familia.list_processos_alvara_expedido)
+list_processos_pagamento_voluntario_LA = _unidade.na_unidade(_familia._UNIDADE, _VALORES_UNIDADE, _familia.list_processos_pagamento_voluntario)
 
 
 _normalizar_subfase = _unidade.na_unidade(_familia._UNIDADE, _VALORES_UNIDADE, _familia._normalizar_subfase)

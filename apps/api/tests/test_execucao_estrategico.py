@@ -125,3 +125,46 @@ def test_la_usa_as_rotas_do_la_e_devolve_os_nomes_da_ng(monkeypatch):
     # Confecção CS: a atividade antiga, sem grau, também entra no LA (e no RJ)
     assert chamadas[6][1]["atividade_execucao"][0] == "Elaborar Cumprimento de Sentença"
     assert body["atividades_confeccao"] == list(m.ATIVIDADES_CONFECCAO_CS_POR_UNIDADE["LA"])
+
+
+def test_pagamento_voluntario_nos_tres_escritorios(monkeypatch):
+    """A lista do modal AG. PAGAMENTO VOLUNTÁRIO sai dos builders de NG, LA e RJ e chega com o nome da NG."""
+    from datetime import date as _date
+
+    builders = {
+        "NG": (v1._build_execucao_stats, 20),
+        "LA": (v1._build_execucao_LA_stats, 21),
+        "RJ": (v1._build_execucao_RJ_stats, 27),
+    }
+    for unidade, (builder, escritorio) in builders.items():
+        proc = {
+            "id": 1,
+            "ID_ESCRITORIO": escritorio,
+            "NUMERO_PROCESSO": "0001",
+            "ID_FASE": 12,
+            "ID_SITUACAO": 1,
+            "SUBFASE": "AG. PAGAMENTO VOLUNTÁRIO",
+            "VALOR_EXECUCAO": "100,00",
+        }
+        ag = {
+            "id": 9,
+            "processo_id": 1,
+            "ATIVIDADE": "MONITORAR PAGAMENTO VOLUNTÁRIO",
+            "STATUS": "Recebido",
+            "PRAZO": "2026-12-11",
+        }
+        _, charts = builder(
+            execucao=[proc],
+            all_execucao=[proc],
+            from_date=_date(2026, 11, 1),
+            to_date=_date(2026, 11, 30),
+            agendamentos=[ag],
+        )
+        campo = m.generico_v1.nome_na_unidade("execucao_pagamento_voluntario_lista_NG", unidade)
+        [linha] = charts[campo]
+        assert linha["prazo"] == "2026-12-11", unidade
+
+    resposta = {"stats": {}, "execucao_pagamento_voluntario_lista_RJ": [{"numero_processo": "0001"}]}
+    assert m._so(resposta, "condenacao_historico", "RJ")["execucao_pagamento_voluntario_lista_NG"] == [
+        {"numero_processo": "0001"}
+    ]

@@ -525,6 +525,41 @@ export function alvaras(l: Lados) {
     }
 }
 
+// --- AG. PAGAMENTO VOLUNTÁRIO (o modal da subfase no gráfico "Valor por subfase") ---
+
+// A subfase que abre o modal e a atividade do LexFlow que dá o prazo (dashboards/execucao_estrategico.py).
+export const SUBFASE_PAGAMENTO_VOLUNTARIO = 'AG. PAGAMENTO VOLUNTÁRIO'
+
+export type PagamentoVoluntario = {
+    processo: string
+    materia: string
+    comarca: string
+    valor: number | null
+    atividade: string | null
+    responsavel: string | null
+    prazo: string | null // aaaa-mm-dd: o prazo da atividade aberta; sem ela, null
+}
+
+// Só da Condenação: a atividade é do setor Execução (os Acordos têm as deles), então no escopo Acordos fica vazio.
+export function pagamentoVoluntario(l: Lados): PagamentoVoluntario[] {
+    return objetos(l.cs0.execucao_pagamento_voluntario_lista_NG).map((r) => ({
+        processo: texto(r.numero_processo),
+        materia: texto(r.materia),
+        comarca: texto(r.comarca),
+        valor: numero(r.valor),
+        atividade: texto(r.atividade) || null,
+        responsavel: texto(r.responsavel) || null,
+        prazo: texto(r.prazo).slice(0, 10) || null,
+    }))
+}
+
+// Dias corridos de hoje até o prazo (negativo = atrasado), como o prazo das atividades no LexFlow.
+export function diasAte(prazo: string, hoje: string): number {
+    const a = Date.parse(`${hoje.slice(0, 10)}T00:00:00Z`)
+    const b = Date.parse(`${prazo.slice(0, 10)}T00:00:00Z`)
+    return Math.round((b - a) / 86_400_000)
+}
+
 // Por mês de um ano (12 valores) ou por dia de um mês: as somas de quantidade e valor dos alvarás.
 export function alvarasPorMes(dias: AlvaraDia[], ano: string) {
     const qtd = Array<number>(12).fill(0)
