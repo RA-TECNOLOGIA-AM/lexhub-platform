@@ -16,6 +16,8 @@ export type Mediana = {
     comparativo: number | null
 }
 
+export type TempoMedio = { dias: number; dias_anterior: number; comparativo: number | null }
+
 export type ValorProtocolado = Comparado & { quantidade: number; quantidade_anterior: number; por_materia: Fatia[] }
 
 export type ReflexoAjuizamento = {
@@ -48,6 +50,7 @@ export type ReflexoFinanceiro = {
     filtros_opcoes: { origens: string[]; materias: string[]; anos_ajuizamento: string[] }
     reflexo_ajuizamento: ReflexoAjuizamento
     mediana_tempo_ajuizamento_ted: Mediana
+    media_tempo_ajuizamento_ted: TempoMedio // V2: a média dos mesmos dias da mediana
     // LexFlow: valor de causa dos processos distribuídos no período (não muda com os filtros da planilha)
     valor_protocolado: ValorProtocolado
 }

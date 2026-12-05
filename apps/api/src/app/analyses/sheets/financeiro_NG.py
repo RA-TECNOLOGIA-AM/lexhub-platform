@@ -1072,6 +1072,8 @@ def _reflexo_financeiro_metricas(
         "mediana_dias_ajuizamento_ted": (
             tempo.mediana(dias_ajuizamento_ted, casas=None)
         ),
+        # V2: a média dos mesmos dias (card "Tempo médio (dias)" ao lado da mediana).
+        "media_dias_ajuizamento_ted": tempo.media(dias_ajuizamento_ted, casas=1),
         "valor_causa": valor_causa,
         "origem": origem,
         "receita_por_materia": dict(receita_por_materia),
@@ -1294,6 +1296,7 @@ async def get_financeiro_NG_reflexo_financeiro(
     clientes_pendentes  soma de `REPASSE DE CLIENTE` com STATUS pendente (sem período)
     mediana_tempo_ajuizamento_ted  mediana de dias entre DATA AJUIZAMENTO e DATA DO TED
                     dos TEDs do período (+ a mesma em meses)
+    media_tempo_ajuizamento_ted    média dos mesmos dias (V2)
 
     Gráficos
     --------
@@ -1355,6 +1358,8 @@ async def get_financeiro_NG_reflexo_financeiro(
 
     mediana_dias_atual    = atual["mediana_dias_ajuizamento_ted"]
     mediana_dias_anterior = anterior["mediana_dias_ajuizamento_ted"]
+    media_dias_atual      = atual["media_dias_ajuizamento_ted"]
+    media_dias_anterior   = anterior["media_dias_ajuizamento_ted"]
 
     return {
         "coluna_data":   COLUMN_DATA_TED,
@@ -1414,6 +1419,12 @@ async def get_financeiro_NG_reflexo_financeiro(
             "meses":            round(mediana_dias_atual / _DIAS_POR_MES_MEDIO, 1),
             "meses_anterior":   round(mediana_dias_anterior / _DIAS_POR_MES_MEDIO, 1),
             "comparativo":      _variacao_vs_mes_anterior(mediana_dias_atual, mediana_dias_anterior),
+        },
+        # V2: tempo médio (dias) entre DATA AJUIZAMENTO e DATA DO TED, com a mesma base da mediana.
+        "media_tempo_ajuizamento_ted": {
+            "dias":             media_dias_atual,
+            "dias_anterior":    media_dias_anterior,
+            "comparativo":      _variacao_vs_mes_anterior(media_dias_atual, media_dias_anterior),
         },
     }
 

@@ -276,6 +276,7 @@ function ReflexoSecao({
 }) {
     const prot = r.valor_protocolado
     const med = r.mediana_tempo_ajuizamento_ted
+    const media = r.media_tempo_ajuizamento_ted
     return (
         <DashSection
             index={1}
@@ -341,7 +342,7 @@ function ReflexoSecao({
                     }
                 />
             </div>
-            <div className="grid grid-stat-3 grid-mini grid-mini-stack ex-mt">
+            <div className="grid grid-stat grid-mini grid-mini-stack ex-mt">
                 <MiniStat
                     label="Ticket médio"
                     icon="receipt"
@@ -365,6 +366,14 @@ function ReflexoSecao({
                     value={`${fmt.dec1(med.meses)} meses`}
                     below={<DeltaPill value={med.comparativo} betterWhenDown suffix={VS} plain />}
                     hint="A mesma mediana entre ajuizamento e TED, em meses (dias ÷ 30,44)."
+                />
+                <MiniStat
+                    label="Tempo médio (dias)"
+                    icon="history"
+                    tone="info"
+                    value={`${fmt.int(media.dias)} dias`}
+                    below={<DeltaPill value={media.comparativo} betterWhenDown suffix={VS} plain />}
+                    hint="Média de dias entre a DATA AJUIZAMENTO e a DATA DO TED dos TEDs do período (os mesmos TEDs da mediana). Diferente da mediana, a média sobe com os processos que demoraram muito."
                 />
             </div>
             <div className="grid fe-tres ex-mt">
