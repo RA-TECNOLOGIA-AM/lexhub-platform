@@ -120,3 +120,20 @@ def test_sem_lexflow_ligado_503(client, signer, repo, sources):
     del repo.unit_refs[(repo.units[("lexgroup", "NG")], "lexflow")]
     r = client.get(URL, headers=auth(signer))
     assert r.status_code == 503
+
+
+def test_tempo_medio_ao_lado_da_mediana(client, signer, repo, sources):
+    _pronto(repo, sources)
+    sources.data["REPASSES CLIENTES"] = [
+        repasse("2026-11-05", "2026-10-26", 100),  # 10 dias
+        repasse("2026-11-05", "2026-10-16", 100),  # 20 dias
+        repasse("2026-11-05", "2026-08-07", 100),  # 90 dias
+        repasse("2026-11-05", None, 100),  # sem ajuizamento: fora das duas contas
+        repasse("2026-10-05", "2026-09-05", 100),  # mês anterior: 30 dias
+    ]
+    reflexo = client.get(URL, headers=auth(signer)).json()["reflexo_financeiro"]
+    assert reflexo["mediana_tempo_ajuizamento_ted"]["dias"] == 20
+    media = reflexo["media_tempo_ajuizamento_ted"]
+    assert media["dias"] == 40
+    assert media["dias_anterior"] == 30
+    assert media["comparativo"] == 33.33  # (40 - 30) ÷ 30

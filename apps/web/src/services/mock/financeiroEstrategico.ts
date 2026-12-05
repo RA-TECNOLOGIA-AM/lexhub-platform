@@ -202,6 +202,7 @@ const NG = {
             meses_anterior: 10.5,
             comparativo: -9.69,
         },
+        media_tempo_ajuizamento_ted: { dias: 341.6, dias_anterior: 362.4, comparativo: -5.74 },
         valor_protocolado: {
             valor: 4661626.43,
             valor_anterior: 4429737.38,
@@ -655,6 +656,7 @@ const LA = {
             meses_anterior: 12.4,
             comparativo: -1.46,
         },
+        media_tempo_ajuizamento_ted: { dias: 418.3, dias_anterior: 402.9, comparativo: 3.82 },
         valor_protocolado: {
             valor: 6317083.9,
             valor_anterior: 5539374.89,
