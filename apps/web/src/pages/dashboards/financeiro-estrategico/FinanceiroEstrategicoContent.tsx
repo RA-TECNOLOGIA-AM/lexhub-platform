@@ -108,6 +108,9 @@ function PizzaMaterias({ itens, f, centro }: { itens: { name: string; value: num
         <PieChart
             items={itens}
             size={240}
+            labels
+            labelsTwoLines
+            legendWhenNarrow
             format={compacto}
             centerFormat={semMoeda}
             centerLabel={centro}
@@ -125,6 +128,9 @@ function PizzaOrigem({ origem, f }: { origem: OrigemFatia[]; f: Filtrar }) {
             <PieChart
                 items={origem.map((o) => ({ name: o.name, value: o.quantidade }))}
                 size={220}
+                labels
+                labelsTwoLines
+                legendWhenNarrow
                 sort={false}
                 centerLabel="TEDs"
                 selected={f.filters.origem}
@@ -392,6 +398,8 @@ function ReflexoSecao({
                     <PieChart
                         items={r.receita_por_ano_ajuizamento}
                         size={240}
+                        labels
+                        legendWhenNarrow
                         sort={false}
                         format={compacto}
                         centerFormat={semMoeda}
@@ -495,6 +503,9 @@ function AjuizamentoSecao({ r, f, onPeriodo }: { r: ReflexoFinanceiro; f: Filtra
                     <PieChart
                         items={a.valor_protocolado.por_materia}
                         size={240}
+                        labels
+                        labelsTwoLines
+                        legendWhenNarrow
                         format={compacto}
                         centerFormat={semMoeda}
                         centerLabel="R$ protocolado"
@@ -512,6 +523,9 @@ function AjuizamentoSecao({ r, f, onPeriodo }: { r: ReflexoFinanceiro; f: Filtra
                     <PieChart
                         items={a.receita_por_ano_ted}
                         size={240}
+                        labels
+                        labelsTwoLines
+                        legendWhenNarrow
                         sort={false}
                         format={compacto}
                         centerFormat={semMoeda}
@@ -611,6 +625,9 @@ function ConversaoSecao({
                     <PieChart
                         items={c.receita_por_materia}
                         size={240}
+                        labels
+                        labelsTwoLines
+                        legendWhenNarrow
                         format={compacto}
                         centerFormat={semMoeda}
                         centerLabel="R$ em receita"
@@ -623,6 +640,9 @@ function ConversaoSecao({
                     <PieChart
                         items={c.receita_por_ano_ajuizamento}
                         size={240}
+                        labels
+                        labelsTwoLines
+                        legendWhenNarrow
                         sort={false}
                         format={compacto}
                         centerFormat={semMoeda}
@@ -838,6 +858,8 @@ function PendentesModal({
                         <PieChart
                             items={c.por_status}
                             size={220}
+                            labels
+                            legendWhenNarrow
                             format={compacto}
                             centerFormat={semMoeda}
                             centerLabel="R$ a repassar"
